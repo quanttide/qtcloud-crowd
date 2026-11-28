@@ -25,7 +25,7 @@ function App() {
   return (
     <div className="liteApp">
       <header className="liteHeader">
-        <span className="liteBrand">量潮众包 Lite</span>
+        <span className="liteBrand">量潮众包云 Lite</span>
       </header>
       <main className="liteMain">
         <p className="liteLead">
@@ -136,7 +136,7 @@ function App() {
           </ul>
         </section>
       </main>
-      <footer className="liteFooter">量潮众包 Lite</footer>
+      <footer className="liteFooter">量潮众包云 Lite</footer>
     </div>
   )
 }

@@ -8,7 +8,7 @@ import { ACCEPTANCES, REQUIREMENTS } from './models/task'
 describe('可接任务清单渲染', () => {
   it('品牌', () => {
     render(<App />)
-    expect(screen.getAllByText(/量潮众包 Lite/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/量潮众包云 Lite/).length).toBeGreaterThan(0)
   })
 
   const published = ['渠道推广任务', /结算：按量潮标准结算/, /报名：联系量潮运营报名，提交渠道资源清单/]
@@ -26,6 +26,13 @@ describe('可接任务清单渲染', () => {
     expect(screen.queryByText('校对英文翻译稿')).toBeNull()
     // published 任务的验收准则属内部字段，不出现
     expect(screen.queryByText(/推广数据完整/)).toBeNull()
+  })
+
+  it('试点任务用三角度测评口径（qtdata）', () => {
+    render(<App />)
+    expect(screen.getByText(/从技术实现、产品功能、市场推广三个角度测评 lite\.data\.cloud\.quanttide\.com/)).toBeInTheDocument()
+    // 另三条仍是旧口径，待验收后铺开
+    expect(screen.getAllByText(/四维打分与三问题一亮点/).length).toBe(3)
   })
 
   it('卡片标注两把尺', () => {
@@ -47,7 +54,7 @@ describe('模板 · 一般方法', () => {
     render(<App />)
     expect(screen.getByText('任务模板 · 一般方法')).toBeInTheDocument()
     expect(screen.getByText(/立题——一句话写清对象与目标/)).toBeInTheDocument()
-    expect(screen.getByText(/记报酬——1000 元代金券/)).toBeInTheDocument()
+    expect(screen.getByText(/记报酬——10 元代金券/)).toBeInTheDocument()
     expect(screen.getByText(/三条有一条不成立/)).toBeInTheDocument()
   })
 
