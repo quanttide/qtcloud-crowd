@@ -1,14 +1,35 @@
-// 任务契约：可接任务黄页快照——公开层放 title/description/reward/applyGuide + 两把尺标签，
-// 验收准则、执行方与结算等内部数据留后台（见 docs/dev-guide/roadmap.md 公开桶语义）。
-// 页面只认本形状；provider 数据 API（GET /api/tasks?status=published）接通后换数据源，页面不动
+// 任务契约：列表页放摘要与两把尺，详情页放结构化任务详情——详情按字段渲染，不落原始 Markdown。
+// 静态载荷：provider 未接通期间的公开层副本（源 src/provider/data/crowd.json，内部字段不迁入）
+// + 标准化小任务（试用）。页面只认本形状；provider 数据 API 接通后换数据源，页面不动
+export interface TaskMeta {
+  label: string
+  value: string
+}
+
+// 详情页结构：档案 data/profile/tasks/trial-*.md 的结构化副本，一个字段对应档案一个章节
+export interface TaskDetail {
+  business: string
+  category: string
+  status: string
+  background: string
+  content: string[]
+  inputs: string[]
+  deliverable: string
+  acceptance: string[]
+  notes: string[]
+}
+
 export interface Task {
   id: string
   title: string
+  // 列表页一行摘要
   description: string
-  reward: string
-  applyGuide: string
   // 两把尺：需求的精确程度 × 验收标准的开放程度——筛选器与卡片共用（自 qtclass-lite 转入）
   tags: TaskTags
+  // 结算 / 报名等附加行（非试用任务）
+  meta?: TaskMeta[]
+  // 试用任务的结构化详情；无详情的任务，详情页只渲染摘要与附加行
+  detail?: TaskDetail
 }
 
 // 两把尺：取值与显示名——筛选器与卡片共用的单一事实源
@@ -42,47 +63,93 @@ export function acceptanceLabel(value: AcceptanceValue): string {
   return ACCEPTANCES.find((item) => item.value === value)?.label ?? value
 }
 
-// 静态载荷：provider 未接通期间的公开层副本——只收 status=published 的任务
-// （源 src/provider/data/crowd.json，内部字段不迁入）+ 标准化小任务（测评报告）
+// 试用任务的静态载荷：与档案 data/profile/tasks/trial-*.md 同源，正文不改写只换载体
+const trial = (
+  id: string,
+  title: string,
+  description: string,
+  business: string,
+  url: string,
+  materials: string,
+  path: string,
+): Task => ({
+  id,
+  title,
+  description,
+  tags: { requirement: 'precise', acceptance: 'closed' },
+  detail: {
+    business,
+    category: '测评',
+    status: '待认领',
+    background: `${business} Lite（${url}）已上线公测。请试用它，帮我们发现它有什么用。`,
+    content: [
+      `照主路径走一遍（${path}），记下每一步做了什么、在哪卡住；`,
+      '三类问题分开记：打不开、走不通、说不清（看不出给谁用、能干嘛）；',
+      '回答三问：我拿它干成了什么？有没有我没料到有用的地方？我还想让它替我干什么？',
+    ],
+    inputs: [
+      `站点地址：${url}（公开可访问，无需后台账号）`,
+      `对照材料：${materials}`,
+      '自理：截图工具、浏览器窄屏调试',
+    ],
+    deliverable: '一份试用记录（Markdown），含走查路径、卡点清单、发现清单。',
+    acceptance: [
+      '走查路径完整，卡点落到具体步骤',
+      '三类问题分开记，没有混在一起',
+      '每条发现落到具体场景（我本来想做 X，它做到了 / 没做到 Y）',
+    ],
+    notes: [
+      '发现比打分值钱：我们想知道它对你有什么用，不是它能得几分。',
+      '每条判断落到具体场景，不收「体验流畅」「设计美观」这类无据表述。',
+    ],
+  },
+})
+
 export const TASKS: Task[] = [
   {
     id: 't3',
     title: '渠道推广任务',
     description: '按量潮标准完成渠道推广，覆盖目标渠道并回传推广数据',
-    reward: '按量潮标准结算',
-    applyGuide: '联系量潮运营报名，提交渠道资源清单',
+    meta: [
+      { label: '结算', value: '按量潮标准结算' },
+      { label: '报名', value: '联系量潮运营报名，提交渠道资源清单' },
+    ],
     tags: { requirement: 'fuzzy', acceptance: 'semi' },
   },
-  {
-    id: 'review-qtdata-lite',
-    title: '测评量潮数据 Lite',
-    description: '从技术实现、产品功能、市场推广三个角度测评 lite.data.cloud.quanttide.com，产出三角度测评报告与三个可立即改的推广动作。',
-    reward: '10 元代金券；也可自报价，最终协商',
-    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
-    tags: { requirement: 'precise', acceptance: 'closed' },
-  },
-  {
-    id: 'review-qtclass-lite',
-    title: '测评量潮课堂 Lite',
-    description: '用统一方法测评 lite.class.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
-    reward: '10 元代金券；也可自报价，最终协商',
-    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
-    tags: { requirement: 'precise', acceptance: 'closed' },
-  },
-  {
-    id: 'review-qtcloud-lite',
-    title: '测评量潮云 Lite',
-    description: '用统一方法测评 lite.cloud.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
-    reward: '10 元代金券；也可自报价，最终协商',
-    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
-    tags: { requirement: 'precise', acceptance: 'closed' },
-  },
-  {
-    id: 'review-qtconsult-lite',
-    title: '测评量潮咨询 Lite',
-    description: '用统一方法测评 lite.consult.cloud.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
-    reward: '10 元代金券；也可自报价，最终协商',
-    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
-    tags: { requirement: 'precise', acceptance: 'closed' },
-  },
+  trial(
+    'trial-qtdata-lite',
+    '测评量潮数据 Lite',
+    '试用 lite.data.cloud.quanttide.com，帮我们发现它有什么用。',
+    '量潮数据',
+    'lite.data.cloud.quanttide.com',
+    '仓内 README 与 CHANGELOG',
+    '首页 → 数据功能页 → 返回',
+  ),
+  trial(
+    'trial-qtclass-lite',
+    '测评量潮课堂 Lite',
+    '试用 lite.class.quanttide.com，帮我们发现它有什么用。',
+    '量潮课堂',
+    'lite.class.quanttide.com',
+    '课程三页签结构与仓内 README',
+    '首页 → 课程主页 → 课时页 → 返回',
+  ),
+  trial(
+    'trial-qtcloud-lite',
+    '测评量潮云 Lite',
+    '试用 lite.cloud.quanttide.com，帮我们发现它有什么用。',
+    '量潮云',
+    'lite.cloud.quanttide.com',
+    '功能列表与仓内 README',
+    '首页 → 功能详情 → 返回',
+  ),
+  trial(
+    'trial-qtconsult-lite',
+    '测评量潮咨询 Lite',
+    '试用 lite.consult.cloud.quanttide.com，帮我们发现它有什么用。',
+    '量潮咨询',
+    'lite.consult.cloud.quanttide.com',
+    '咨询方案清单与仓内 README',
+    '首页 → 方案详情 → 返回',
+  ),
 ]

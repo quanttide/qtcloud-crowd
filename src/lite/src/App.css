@@ -53,6 +53,9 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 1rem 1.2rem 1.1rem;
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .taskCard h2 {
@@ -213,4 +216,169 @@
   margin: 0.55rem 0 0;
   color: var(--ink-soft);
   font-size: 0.82rem;
+}
+
+
+/* 卡片底部：进任务详情的入口行 */
+.taskOpen {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+
+/* 底部导航：两个页签（任务清单 / 模板），仅页签根路径显示 */
+.liteTabs {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 0.35rem 0 0.5rem;
+}
+
+.liteTab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.liteTab.active {
+  color: var(--accent);
+}
+
+.liteTabLabel {
+  font-size: 0.72rem;
+}
+
+/* 模板页区块头 */
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 0.9rem;
+}
+
+.sectionHead p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.sectionHead h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.3rem;
+}
+
+.categoryHead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.methodPara {
+  margin: 0.5rem 0 0;
+  line-height: 1.65;
+}
+
+/* 任务详情：按字段渲染档案结构 */
+.backLink {
+  display: inline-block;
+  margin-bottom: 0.8rem;
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.detailCard {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem 1.3rem;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.detailHead h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.detailStatus {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.detailMetaRow {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.detailSection {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.detailHeading {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.detailPara {
+  margin: 0;
+  line-height: 1.65;
+}
+
+.detailList {
+  margin: 0;
+  padding-left: 1.15rem;
+  line-height: 1.7;
+}
+
+.detailList li {
+  margin-top: 0.25rem;
+}
+
+.checkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checkList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  line-height: 1.6;
+}
+
+.checkBox {
+  flex-shrink: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.28rem;
+  border: 1.5px solid var(--line);
+  border-radius: 4px;
 }

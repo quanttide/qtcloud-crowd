@@ -4,35 +4,36 @@ import '@testing-library/jest-dom/vitest'
 import App from './App'
 import { ACCEPTANCES, REQUIREMENTS } from './models/task'
 
-// 冒烟：品牌、可接任务与报名引导必须渲染；后台内部数据不得出现在公开层
-describe('可接任务清单渲染', () => {
+// 清单页压入详情后，下一条用例从根路径起步
+afterEach(() => {
+  cleanup()
+  window.history.pushState({}, '', '/')
+})
+
+describe('任务清单', () => {
   it('品牌', () => {
     render(<App />)
     expect(screen.getAllByText(/量潮众包云 Lite/).length).toBeGreaterThan(0)
   })
 
-  const published = ['渠道推广任务', /结算：按量潮标准结算/, /报名：联系量潮运营报名，提交渠道资源清单/]
-  for (const text of published) {
-    it(`公开字段 ${text}`, () => {
-      render(<App />)
-      expect(screen.getAllByText(text).length).toBeGreaterThan(0)
-    })
-  }
+  it('公开字段：渠道推广的结算与报名', () => {
+    render(<App />)
+    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
+    expect(screen.getByText(/结算：按量潮标准结算/)).toBeInTheDocument()
+    expect(screen.getByText(/报名：联系量潮运营报名，提交渠道资源清单/)).toBeInTheDocument()
+  })
+
+  it('四本试用任务进清单', () => {
+    render(<App />)
+    expect(screen.getAllByText(/帮我们发现它有什么用/)).toHaveLength(4)
+    expect(screen.getByText('测评量潮咨询 Lite')).toBeInTheDocument()
+  })
 
   it('后台内部数据不进公开层', () => {
     render(<App />)
-    // 非 published 任务（reviewing / done）不出现
     expect(screen.queryByText('撰写季度财报摘要')).toBeNull()
     expect(screen.queryByText('校对英文翻译稿')).toBeNull()
-    // published 任务的验收准则属内部字段，不出现
     expect(screen.queryByText(/推广数据完整/)).toBeNull()
-  })
-
-  it('试点任务用三角度测评口径（qtdata）', () => {
-    render(<App />)
-    expect(screen.getByText(/从技术实现、产品功能、市场推广三个角度测评 lite\.data\.cloud\.quanttide\.com/)).toBeInTheDocument()
-    // 另三条仍是旧口径，待验收后铺开
-    expect(screen.getAllByText(/四维打分与三问题一亮点/).length).toBe(3)
   })
 
   it('卡片标注两把尺', () => {
@@ -41,40 +42,79 @@ describe('可接任务清单渲染', () => {
     expect(screen.getByText(/验收：半开放/)).toBeInTheDocument()
   })
 
-  it('无导航与配置项', () => {
+  it('底部只有两个页签：任务清单、模板', () => {
     render(<App />)
-    expect(document.querySelectorAll('nav').length).toBe(0)
-    expect(screen.queryByText(/设置|配置/)).toBeNull()
+    const nav = screen.getByRole('navigation', { name: '底部导航' })
+    expect(within(nav).getAllByRole('link')).toHaveLength(2)
+    expect(within(nav).getByRole('link', { name: /任务清单/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /模板/ })).toBeInTheDocument()
   })
 })
 
-// 模板/类别：这类任务的一般方法固定在公开层
-describe('模板 · 一般方法', () => {
-  it('六步方法与成立判据渲染', () => {
+describe('任务详情', () => {
+  function openQtdata() {
     render(<App />)
-    expect(screen.getByText('任务模板 · 一般方法')).toBeInTheDocument()
-    expect(screen.getByText(/立题——一句话写清对象与目标/)).toBeInTheDocument()
-    expect(screen.getByText(/记报酬——10 元代金券/)).toBeInTheDocument()
-    expect(screen.getByText(/三条有一条不成立/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: '任务详情：测评量潮数据 Lite' }))
+  }
+
+  it('点卡片进详情，按档案结构渲染六个章节', () => {
+    openQtdata()
+    expect(
+      screen.getByRole('heading', { level: 1, name: '测评量潮数据 Lite' }),
+    ).toBeInTheDocument()
+    for (const heading of ['任务背景', '任务内容', '任务输入', '交付物', '验收', '其他']) {
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument()
+    }
+    expect(screen.getByText(/业务：量潮数据 · 类别：测评/)).toBeInTheDocument()
+    expect(screen.getByText('待认领')).toBeInTheDocument()
+    expect(screen.getByText(/首页 → 数据功能页 → 返回/)).toBeInTheDocument()
+    expect(screen.getByText(/它做到了 \/ 没做到 Y/)).toBeInTheDocument()
   })
 
-  it('类别表渲染且状态标签可读', () => {
-    render(<App />)
-    expect(screen.getByText('测评报告')).toBeInTheDocument()
-    expect(screen.getByText(/业务平台 Lite/)).toBeInTheDocument()
-    expect(screen.getByText('已开放')).toBeInTheDocument()
+  it('详情不含代金券与 Issue', () => {
+    openQtdata()
+    expect(screen.queryByText(/代金券/)).toBeNull()
+    expect(screen.queryByText(/Issue/)).toBeNull()
   })
 
-  it('模板区不泄后台内部字段', () => {
+  it('详情为压入页，隐藏底部页签', () => {
+    openQtdata()
+    expect(screen.queryByRole('navigation', { name: '底部导航' })).toBeNull()
+    expect(screen.getByRole('link', { name: '← 任务清单' })).toBeInTheDocument()
+  })
+
+  it('不存在的任务给空态', () => {
+    window.history.pushState({}, '', '/tasks/nope')
     render(<App />)
-    // 验收准则、执行方、结算金额等内部数据不出现在公开层
-    expect(screen.queryByText(/推广数据完整/)).toBeNull()
-    expect(screen.queryByText(/888/)).toBeNull()
-    expect(screen.queryByText(/张三/)).toBeNull()
+    expect(screen.getByText('任务不存在或已下架。')).toBeInTheDocument()
   })
 })
 
-// 两把尺（自 qtclass-lite 转入）：枚举、筛选与卡片标注
+describe('模板页', () => {
+  function openTemplate() {
+    render(<App />)
+    fireEvent.click(screen.getByRole('link', { name: /模板/ }))
+  }
+
+  it('类别说明与固定方法渲染', () => {
+    openTemplate()
+    expect(screen.getByRole('heading', { level: 2, name: '任务模板' })).toBeInTheDocument()
+    expect(screen.getByText('网站测评')).toBeInTheDocument()
+    expect(screen.getByText(/对象：已上线的量潮业务平台 Lite 站/)).toBeInTheDocument()
+    expect(screen.getByText(/走一遍——照主路径/)).toBeInTheDocument()
+    expect(screen.getByText(/发现——回答三问/)).toBeInTheDocument()
+  })
+
+  it('产出渲染，旧六步法与代金券不再出现', () => {
+    openTemplate()
+    expect(screen.getByText(/一份试用记录：走查路径、卡点清单、发现清单/)).toBeInTheDocument()
+    expect(screen.queryByText(/立题——一句话写清对象与目标/)).toBeNull()
+    expect(screen.queryByText(/成立判据/)).toBeNull()
+    expect(screen.queryByText(/记报酬/)).toBeNull()
+    expect(screen.queryByText(/代金券/)).toBeNull()
+  })
+})
+
 describe('两把尺', () => {
   it('枚举与显示名', () => {
     expect(REQUIREMENTS.map((r) => r.value)).toEqual(['fuzzy', 'semi', 'precise'])
@@ -104,20 +144,16 @@ describe('两把尺', () => {
 
   it('筛掉不匹配的任务，无交集时给空态', () => {
     render(<App />)
-    // 渠道推广是 fuzzy/semi，四个测评任务是 precise/closed
     expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '精确' }))
     expect(screen.queryByText('渠道推广任务')).toBeNull()
-    // 精确任务仍在
     expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
     expect(screen.queryByText('没有符合筛选条件的任务。')).toBeNull()
 
-    // 精确 × 开放无交集 → 空态
     const accRow = screen.getByRole('group', { name: '验收标准的开放程度' })
     fireEvent.click(within(accRow).getByRole('button', { name: '开放' }))
     expect(screen.getByText('没有符合筛选条件的任务。')).toBeInTheDocument()
 
-    // 两排都改回「全部」后应重新出现
     const reqRow = screen.getByRole('group', { name: '需求的精确程度' })
     fireEvent.click(within(reqRow).getByRole('button', { name: '全部' }))
     fireEvent.click(within(accRow).getByRole('button', { name: '全部' }))
@@ -125,5 +161,3 @@ describe('两把尺', () => {
     expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
   })
 })
-
-afterEach(cleanup)
