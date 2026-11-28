@@ -14,6 +14,7 @@
 | provider（Go） | `gofmt` + `go vet` |
 | cli（Rust） | `cargo fmt` + `cargo clippy` |
 | site（TypeScript） | `oxlint` |
+| lite（TypeScript） | `eslint` |
 | studio（Dart） | `dart format` |
 
 ## CHANGELOG 规范
@@ -38,5 +39,6 @@
 | site | `src/site/CHANGELOG.md` |
 | studio | `src/studio/CHANGELOG.md` |
 | cli | `src/cli/CHANGELOG.md` |
+| lite | `src/lite/CHANGELOG.md` |
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/)。

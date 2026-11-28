@@ -1,0 +1,70 @@
+.liteApp {
+  max-width: 760px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.liteHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.1rem;
+}
+
+.liteBrand {
+  font-weight: 600;
+}
+
+.liteMain {
+  padding: 0 1.1rem 3rem;
+  flex: 1;
+}
+
+.liteLead {
+  color: var(--ink-soft);
+  margin: 0.2rem 0 1rem;
+}
+
+.liteEmpty {
+  color: var(--ink-soft);
+}
+
+.liteFooter {
+  padding: 1rem 1.1rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* 可接任务卡片 */
+.taskList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.taskCard {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.2rem 1.1rem;
+}
+
+.taskCard h2 {
+  margin: 0 0 0.4rem;
+}
+
+.taskDesc {
+  margin: 0 0 0.6rem;
+}
+
+.taskMeta {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}

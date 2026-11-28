@@ -17,6 +17,7 @@
 - **site**（React + Vite）— 产品介绍页，展示核心功能
 - **studio**（Flutter）— 管理前端，支持任务审核、执行方管理、结算记录
 - **cli**（Rust）— 管理方命令行工具，功能与 studio 对齐
+- **lite**（React + Vite）— 可接任务清单，执行方视角的公开层（`lite/*` tag 发布）
 
 ## 目录结构
 
@@ -26,7 +27,8 @@ qtcloud-crowd/
 │   ├── provider/     # Go 服务端
 │   ├── site/         # React 首页
 │   ├── studio/       # Flutter 工作台
-│   └── cli/          # Rust 命令行
+│   ├── cli/          # Rust 命令行
+│   └── lite/         # 可接任务清单（React + Vite）
 ├── docs/             # 项目文档
 ├── manifests/        # 部署清单
 ├── CHANGELOG.md      # 主仓库变更记录
@@ -65,6 +67,14 @@ flutter run -d chrome
 cd src/cli
 cargo build --release
 ./target/release/qtcloud-crowd --help
+```
+
+### lite
+
+```bash
+cd src/lite
+npm install
+npm run dev
 ```
 
 ## 贡献
