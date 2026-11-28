@@ -1,5 +1,5 @@
 // 模板/类别契约：网站测评类别的固定方法——公开层固化这类任务怎么写。
-// 事实源 data/profile/categories/trial-website.md，这里是静态副本；页面只认本形状
+// 事实源 data/profile/quanttide-tech/categories/trial-website.md，这里是静态副本；页面只认本形状
 export interface Category {
   name: string
   object: string

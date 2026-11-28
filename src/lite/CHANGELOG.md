@@ -6,13 +6,13 @@
 
 ---
 
-## [Unreleased]
+## [0.1.0-alpha.5] - 2026-11-29
 
 ### Changed
 
 - **页面改两页签 + 任务详情页**：底部导航拆为「任务清单 / 模板」，点卡片压入任务详情；详情按档案结构逐字段渲染（任务背景 / 任务内容 / 任务输入 / 交付物 / 验收 / 其他），不落原始 Markdown
-- **任务详情对齐档案**：四条试用任务与 `data/profile/tasks/trial-*.md` 同源，slug 同步改为 `trial-*`；列表页摘要改为「试用 X，帮我们发现它有什么用。」
-- **模板区改类别模板**：旧六步一般方法 + 成立判据 + 类别表 → `data/profile/categories/trial-website.md` 的网站测评类别（类别说明 / 固定方法 / 产出）
+- **任务详情对齐档案**：四条试用任务与 `data/profile/quanttide-tech/tasks/trial-*.md` 同源，slug 同步改为 `trial-*`；列表页摘要改为「试用 X，帮我们发现它有什么用。」
+- **模板区改类别模板**：旧六步一般方法 + 成立判据 + 类别表 → `data/profile/quanttide-tech/categories/trial-website.md` 的网站测评类别（类别说明 / 固定方法 / 产出）
 - **删代金券与 Issue 认领**：任务的 `reward` / `applyGuide` 字段取消（结算与报名改走 `meta` 附加行），档案侧同步删除
 
 ### Added

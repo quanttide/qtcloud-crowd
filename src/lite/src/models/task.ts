@@ -6,7 +6,7 @@ export interface TaskMeta {
   value: string
 }
 
-// 详情页结构：档案 data/profile/tasks/trial-*.md 的结构化副本，一个字段对应档案一个章节
+// 详情页结构：档案 data/profile/quanttide-tech/tasks/trial-*.md 的结构化副本，一个字段对应档案一个章节
 export interface TaskDetail {
   business: string
   category: string
@@ -63,7 +63,7 @@ export function acceptanceLabel(value: AcceptanceValue): string {
   return ACCEPTANCES.find((item) => item.value === value)?.label ?? value
 }
 
-// 试用任务的静态载荷：与档案 data/profile/tasks/trial-*.md 同源，正文不改写只换载体
+// 试用任务的静态载荷：与档案 data/profile/quanttide-tech/tasks/trial-*.md 同源，正文不改写只换载体
 const trial = (
   id: string,
   title: string,

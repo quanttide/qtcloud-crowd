@@ -4,7 +4,7 @@
 
 ### Added
 
-- 新增 lite 组件（`src/lite`，可接任务清单 + 两把尺筛选 + 模板/类别，库存侧）；最新 `lite/v0.1.0-alpha.2` 已上线 `lite.crowd.cloud.quanttide.com`。
+- 新增 lite 组件（`src/lite`，任务清单 / 模板两页签 + 任务详情页，库存侧）；最新 `lite/v0.1.0-alpha.5` 已上线 `lite.crowd.cloud.quanttide.com`。
 
 ### Fixed
 
