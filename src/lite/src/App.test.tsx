@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from './App'
+import { ACCEPTANCES, REQUIREMENTS } from './models/task'
 
 // 冒烟：品牌、可接任务与报名引导必须渲染；后台内部数据不得出现在公开层
 describe('可接任务清单渲染', () => {
@@ -25,6 +26,12 @@ describe('可接任务清单渲染', () => {
     expect(screen.queryByText('校对英文翻译稿')).toBeNull()
     // published 任务的验收准则属内部字段，不出现
     expect(screen.queryByText(/推广数据完整/)).toBeNull()
+  })
+
+  it('卡片标注两把尺', () => {
+    render(<App />)
+    expect(screen.getByText(/需求：模糊/)).toBeInTheDocument()
+    expect(screen.getByText(/验收：半开放/)).toBeInTheDocument()
   })
 
   it('无导航与配置项', () => {
@@ -57,6 +64,49 @@ describe('模板 · 一般方法', () => {
     expect(screen.queryByText(/推广数据完整/)).toBeNull()
     expect(screen.queryByText(/888/)).toBeNull()
     expect(screen.queryByText(/张三/)).toBeNull()
+  })
+})
+
+// 两把尺（自 qtclass-lite 转入）：枚举、筛选与卡片标注
+describe('两把尺', () => {
+  it('枚举与显示名', () => {
+    expect(REQUIREMENTS.map((r) => r.value)).toEqual(['fuzzy', 'semi', 'precise'])
+    expect(REQUIREMENTS.map((r) => r.label)).toEqual(['模糊', '半精确', '精确'])
+    expect(ACCEPTANCES.map((a) => a.value)).toEqual(['closed', 'semi', 'open'])
+    expect(ACCEPTANCES.map((a) => a.label)).toEqual(['封闭', '半开放', '开放'])
+  })
+
+  it('两排选项常驻可见（无弹层），选中态行内回显', () => {
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    for (const label of ['模糊', '半精确', '封闭', '半开放']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: '精确' }))
+    const row = screen.getByRole('group', { name: '需求的精确程度' })
+    expect(within(row).getByRole('button', { name: '精确' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(row).getByRole('button', { name: '全部' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('筛掉不匹配的任务，无交集时给空态', () => {
+    render(<App />)
+    // 唯一任务是 fuzzy/semi，点「精确」后应被筛掉
+    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '精确' }))
+    expect(screen.queryByText('渠道推广任务')).toBeNull()
+    expect(screen.getByText('没有符合筛选条件的任务。')).toBeInTheDocument()
+
+    // 改回需求「全部」后应重新出现
+    const reqRow = screen.getByRole('group', { name: '需求的精确程度' })
+    fireEvent.click(within(reqRow).getByRole('button', { name: '全部' }))
+    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
   })
 })
 
