@@ -34,4 +34,30 @@ describe('可接任务清单渲染', () => {
   })
 })
 
+// 模板/类别：这类任务的一般方法固定在公开层
+describe('模板 · 一般方法', () => {
+  it('六步方法与成立判据渲染', () => {
+    render(<App />)
+    expect(screen.getByText('任务模板 · 一般方法')).toBeInTheDocument()
+    expect(screen.getByText(/立题——一句话写清对象与目标/)).toBeInTheDocument()
+    expect(screen.getByText(/记报酬——1000 元代金券/)).toBeInTheDocument()
+    expect(screen.getByText(/三条有一条不成立/)).toBeInTheDocument()
+  })
+
+  it('类别表渲染且状态标签可读', () => {
+    render(<App />)
+    expect(screen.getByText('测评报告')).toBeInTheDocument()
+    expect(screen.getByText('站点 / 产品')).toBeInTheDocument()
+    expect(screen.getByText('待建')).toBeInTheDocument()
+  })
+
+  it('模板区不泄后台内部字段', () => {
+    render(<App />)
+    // 验收准则、执行方、结算金额等内部数据不出现在公开层
+    expect(screen.queryByText(/推广数据完整/)).toBeNull()
+    expect(screen.queryByText(/888/)).toBeNull()
+    expect(screen.queryByText(/张三/)).toBeNull()
+  })
+})
+
 afterEach(cleanup)

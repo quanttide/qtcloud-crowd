@@ -68,3 +68,90 @@
   color: var(--ink-soft);
   font-size: 0.92rem;
 }
+
+/* 模板 / 类别：这类任务的一般方法 */
+.methodSection {
+  margin-top: 2rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.2rem 1.1rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.3rem;
+}
+
+.methodLead {
+  color: var(--ink-soft);
+  margin: 0 0 0.7rem;
+  font-size: 0.94rem;
+}
+
+.methodSteps {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.methodSteps li {
+  margin: 0.35rem 0;
+  line-height: 1.65;
+}
+
+.subTitle {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.gateList {
+  margin: 0;
+  padding-left: 1.3rem;
+  color: var(--ink-soft);
+}
+
+.gateList li {
+  margin: 0.25rem 0;
+}
+
+.methodNote {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.categoryList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.categoryRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.categoryName {
+  font-weight: 500;
+}
+
+.categoryTarget {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  flex: 1;
+}
+
+.categoryStatus {
+  font-size: 0.82rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.categoryStatus.open {
+  color: var(--green, #1a7f37);
+  border-color: var(--green, #1a7f37);
+}
