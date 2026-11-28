@@ -38,5 +38,5 @@ src/
 链路：推送 `lite/*` tag → GitHub Actions（本包构建）→ OSS 桶 `qtcloud-crowd-lite` → CDN `lite.crowd.cloud.quanttide.com`。
 
 - 流水线：`.github/workflows/deploy-lite.yml`（对齐同族 qtclass / qtcloud-org；只由 tag 触发，不设手动触发）
-- 前置：OSS 桶与 CDN 域名需先就位（bucket 命名 `{repo}-lite`，域名 `lite.<产品>.cloud.quanttide.com`）
-- 首发：待版本号（用户定）后切 `lite/<版本>` tag 触发
+- 基础设施：`../../manifests/terraform/lite.tf`（桶 `qtcloud-crowd-lite`）+ `cdn.tf`（CDN `lite.crowd.cloud.quanttide.com`、强制 HTTPS、DNS CNAME）；证书 acme.sh 单域名续期自动重绑（`~/.acme.sh/deploy-cdn-cert-crowd-lite.sh`）
+- 已发布：`lite/v0.1.0-alpha.1`（2026-11-28），线上 https://lite.crowd.cloud.quanttide.com
