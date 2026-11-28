@@ -1,10 +1,6 @@
 // 任务契约：列表页放摘要与两把尺，详情页放结构化任务详情——详情按字段渲染，不落原始 Markdown。
 // 静态载荷：provider 未接通期间的公开层副本（源 src/provider/data/crowd.json，内部字段不迁入）
 // + 标准化小任务（试用）。页面只认本形状；provider 数据 API 接通后换数据源，页面不动
-export interface TaskMeta {
-  label: string
-  value: string
-}
 
 // 详情页结构：档案 data/profile/quanttide-tech/tasks/trial-*.md 的结构化副本，一个字段对应档案一个章节
 export interface TaskDetail {
@@ -26,10 +22,8 @@ export interface Task {
   description: string
   // 两把尺：需求的精确程度 × 验收标准的开放程度——筛选器与卡片共用（自 qtclass-lite 转入）
   tags: TaskTags
-  // 结算 / 报名等附加行（非试用任务）
-  meta?: TaskMeta[]
-  // 试用任务的结构化详情；无详情的任务，详情页只渲染摘要与附加行
-  detail?: TaskDetail
+  // 试用任务的结构化详情
+  detail: TaskDetail
 }
 
 // 两把尺：取值与显示名——筛选器与卡片共用的单一事实源
@@ -106,16 +100,6 @@ const trial = (
 })
 
 export const TASKS: Task[] = [
-  {
-    id: 't3',
-    title: '渠道推广任务',
-    description: '按量潮标准完成渠道推广，覆盖目标渠道并回传推广数据',
-    meta: [
-      { label: '结算', value: '按量潮标准结算' },
-      { label: '报名', value: '联系量潮运营报名，提交渠道资源清单' },
-    ],
-    tags: { requirement: 'fuzzy', acceptance: 'semi' },
-  },
   trial(
     'trial-qtdata-lite',
     '测评量潮数据 Lite',

@@ -16,11 +16,11 @@ describe('任务清单', () => {
     expect(screen.getAllByText(/量潮众包云 Lite/).length).toBeGreaterThan(0)
   })
 
-  it('公开字段：渠道推广的结算与报名', () => {
+  it('模板数据（渠道推广）不在清单里', () => {
     render(<App />)
-    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
-    expect(screen.getByText(/结算：按量潮标准结算/)).toBeInTheDocument()
-    expect(screen.getByText(/报名：联系量潮运营报名，提交渠道资源清单/)).toBeInTheDocument()
+    expect(screen.queryByText('渠道推广任务')).toBeNull()
+    expect(screen.queryByText(/按量潮标准结算/)).toBeNull()
+    expect(screen.queryByText(/联系量潮运营报名/)).toBeNull()
   })
 
   it('四本试用任务进清单', () => {
@@ -36,10 +36,10 @@ describe('任务清单', () => {
     expect(screen.queryByText(/推广数据完整/)).toBeNull()
   })
 
-  it('卡片标注两把尺', () => {
+  it('卡片标注两把尺（四条均为精确 / 封闭）', () => {
     render(<App />)
-    expect(screen.getByText(/需求：模糊/)).toBeInTheDocument()
-    expect(screen.getByText(/验收：半开放/)).toBeInTheDocument()
+    expect(screen.getAllByText(/需求：精确/)).toHaveLength(4)
+    expect(screen.getAllByText(/验收：封闭/)).toHaveLength(4)
   })
 
   it('底部只有两个页签：任务清单、模板', () => {
@@ -144,20 +144,21 @@ describe('两把尺', () => {
 
   it('筛掉不匹配的任务，无交集时给空态', () => {
     render(<App />)
-    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '精确' }))
-    expect(screen.queryByText('渠道推广任务')).toBeNull()
-    expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
-    expect(screen.queryByText('没有符合筛选条件的任务。')).toBeNull()
+    expect(screen.getAllByText(/测评量潮/)).toHaveLength(4)
+    // 四条均为 精确 / 封闭：筛模糊或开放都无交集
+    fireEvent.click(screen.getByRole('button', { name: '模糊' }))
+    expect(screen.queryByText('测评量潮数据 Lite')).toBeNull()
+    expect(screen.getByText('没有符合筛选条件的任务。')).toBeInTheDocument()
+
+    const reqRow = screen.getByRole('group', { name: '需求的精确程度' })
+    fireEvent.click(within(reqRow).getByRole('button', { name: '全部' }))
+    expect(screen.getAllByText(/测评量潮/)).toHaveLength(4)
 
     const accRow = screen.getByRole('group', { name: '验收标准的开放程度' })
     fireEvent.click(within(accRow).getByRole('button', { name: '开放' }))
     expect(screen.getByText('没有符合筛选条件的任务。')).toBeInTheDocument()
 
-    const reqRow = screen.getByRole('group', { name: '需求的精确程度' })
-    fireEvent.click(within(reqRow).getByRole('button', { name: '全部' }))
     fireEvent.click(within(accRow).getByRole('button', { name: '全部' }))
-    expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
-    expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
+    expect(screen.getAllByText(/测评量潮/)).toHaveLength(4)
   })
 })

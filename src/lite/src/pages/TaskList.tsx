@@ -25,7 +25,7 @@ function TaskList() {
   return (
     <>
       <p className="liteLead">
-        当前可接任务——量潮自营发单、统一验收、按标准结算。任务由量潮发布，按报名引导接单。
+        当前可接任务——量潮自营发单、统一验收、按标准结算。
       </p>
 
       <div className="filterBar">
@@ -98,11 +98,6 @@ function TaskList() {
           >
             <h2>{task.title}</h2>
             <p className="taskDesc">{task.description}</p>
-            {task.meta?.map((row) => (
-              <p key={row.label} className="taskMeta">
-                {row.label}：{row.value}
-              </p>
-            ))}
             {tags.length > 0 && <p className="taskTags">{tags.join(' · ')}</p>}
             <span className="taskOpen" aria-hidden="true">
               任务详情 ›

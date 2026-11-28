@@ -45,12 +45,6 @@ function TaskDetail() {
         <p className="taskDesc">{task.description}</p>
         {tags.length > 0 && <p className="taskTags">{tags.join(' · ')}</p>}
 
-        {task.meta?.map((row) => (
-          <p key={row.label} className="taskMeta">
-            {row.label}：{row.value}
-          </p>
-        ))}
-
         {detail && (
           <>
             <section className="detailSection">
