@@ -43,7 +43,7 @@ export function acceptanceLabel(value: AcceptanceValue): string {
 }
 
 // 静态载荷：provider 未接通期间的公开层副本——只收 status=published 的任务
-// （源 src/provider/data/crowd.json，内部字段不迁入）
+// （源 src/provider/data/crowd.json，内部字段不迁入）+ 标准化小任务（测评报告）
 export const TASKS: Task[] = [
   {
     id: 't3',
@@ -52,5 +52,37 @@ export const TASKS: Task[] = [
     reward: '按量潮标准结算',
     applyGuide: '联系量潮运营报名，提交渠道资源清单',
     tags: { requirement: 'fuzzy', acceptance: 'semi' },
+  },
+  {
+    id: 'review-qtdata-lite',
+    title: '测评量潮数据 Lite',
+    description: '用统一方法测评 lite.data.cloud.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
+    reward: '1000 元代金券；也可自报价，最终协商',
+    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
+    tags: { requirement: 'precise', acceptance: 'closed' },
+  },
+  {
+    id: 'review-qtclass-lite',
+    title: '测评量潮课堂 Lite',
+    description: '用统一方法测评 lite.class.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
+    reward: '1000 元代金券；也可自报价，最终协商',
+    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
+    tags: { requirement: 'precise', acceptance: 'closed' },
+  },
+  {
+    id: 'review-qtcloud-lite',
+    title: '测评量潮云 Lite',
+    description: '用统一方法测评 lite.cloud.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
+    reward: '1000 元代金券；也可自报价，最终协商',
+    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
+    tags: { requirement: 'precise', acceptance: 'closed' },
+  },
+  {
+    id: 'review-qtconsult-lite',
+    title: '测评量潮咨询 Lite',
+    description: '用统一方法测评 lite.consult.cloud.quanttide.com，产出四维打分与三问题一亮点的测评报告。',
+    reward: '1000 元代金券；也可自报价，最终协商',
+    applyGuide: '在 Issue 认领，报告提交至 Issue 并引用站点地址与抽查路径',
+    tags: { requirement: 'precise', acceptance: 'closed' },
   },
 ]

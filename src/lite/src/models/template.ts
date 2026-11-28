@@ -24,7 +24,9 @@ export const GATES: string[] = [
 ]
 
 // 类别 = 本模板的实例：同一套方法换对象即成一个新类别；类别名用任务本身的名词
-export const CATEGORIES: Category[] = [{ name: '测评报告', target: '站点 / 产品', status: 'draft' }]
+export const CATEGORIES: Category[] = [
+  { name: '测评报告', target: '业务平台 Lite（qtdata / qtclass / qtcloud / qtconsult）', status: 'open' },
+]
 
 export const CATEGORY_STATUS: Record<Category['status'], string> = {
   open: '已开放',

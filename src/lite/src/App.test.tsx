@@ -54,8 +54,8 @@ describe('模板 · 一般方法', () => {
   it('类别表渲染且状态标签可读', () => {
     render(<App />)
     expect(screen.getByText('测评报告')).toBeInTheDocument()
-    expect(screen.getByText('站点 / 产品')).toBeInTheDocument()
-    expect(screen.getByText('待建')).toBeInTheDocument()
+    expect(screen.getByText(/业务平台 Lite/)).toBeInTheDocument()
+    expect(screen.getByText('已开放')).toBeInTheDocument()
   })
 
   it('模板区不泄后台内部字段', () => {
@@ -97,16 +97,25 @@ describe('两把尺', () => {
 
   it('筛掉不匹配的任务，无交集时给空态', () => {
     render(<App />)
-    // 唯一任务是 fuzzy/semi，点「精确」后应被筛掉
+    // 渠道推广是 fuzzy/semi，四个测评任务是 precise/closed
     expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '精确' }))
     expect(screen.queryByText('渠道推广任务')).toBeNull()
+    // 精确任务仍在
+    expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
+    expect(screen.queryByText('没有符合筛选条件的任务。')).toBeNull()
+
+    // 精确 × 开放无交集 → 空态
+    const accRow = screen.getByRole('group', { name: '验收标准的开放程度' })
+    fireEvent.click(within(accRow).getByRole('button', { name: '开放' }))
     expect(screen.getByText('没有符合筛选条件的任务。')).toBeInTheDocument()
 
-    // 改回需求「全部」后应重新出现
+    // 两排都改回「全部」后应重新出现
     const reqRow = screen.getByRole('group', { name: '需求的精确程度' })
     fireEvent.click(within(reqRow).getByRole('button', { name: '全部' }))
+    fireEvent.click(within(accRow).getByRole('button', { name: '全部' }))
     expect(screen.getByText('渠道推广任务')).toBeInTheDocument()
+    expect(screen.getByText('测评量潮数据 Lite')).toBeInTheDocument()
   })
 })
 
