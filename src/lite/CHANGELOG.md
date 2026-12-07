@@ -10,7 +10,7 @@
 
 ### Added
 
-- **新增三本任务**：小说发行工作室（类别：发行）、给量潮课堂 Site 提一个 Issue、给量潮课堂 Lite 提一个 Issue（类别：提案）——与 `data/profile/quanttide-tech/tasks/` 同源，任务清单由四本变七本
+- **新增两本任务**：给量潮课堂 Site 提一个 Issue、给量潮课堂 Lite 提一个 Issue（类别：提案）——与 `data/profile/quanttide-tech/tasks/proposal-qtclass-*.md` 同源，任务清单由四本变六本
 - **模板页改多类别**：`models/template.ts` 由单一 `CATEGORY` 改为 `CATEGORIES`，新增作品发行、提案、从用户到贡献者三类；模板页一类一块渲染
 
 ---
