@@ -29,6 +29,13 @@ describe('任务清单', () => {
     expect(screen.getByText('测评量潮咨询 Lite')).toBeInTheDocument()
   })
 
+  it('新增三本任务：小说发行与两本提案进清单', () => {
+    render(<App />)
+    expect(screen.getByText('小说发行工作室')).toBeInTheDocument()
+    expect(screen.getByText('给量潮课堂 Site 提一个 Issue')).toBeInTheDocument()
+    expect(screen.getByText('给量潮课堂 Lite 提一个 Issue')).toBeInTheDocument()
+  })
+
   it('后台内部数据不进公开层', () => {
     render(<App />)
     expect(screen.queryByText('撰写季度财报摘要')).toBeNull()
@@ -103,6 +110,15 @@ describe('模板页', () => {
     expect(screen.getByText(/对象：已上线的量潮业务平台 Lite 站/)).toBeInTheDocument()
     expect(screen.getByText(/走一遍——照主路径/)).toBeInTheDocument()
     expect(screen.getByText(/发现——回答三问/)).toBeInTheDocument()
+  })
+
+  it('四个类别都渲染', () => {
+    openTemplate()
+    for (const name of ['网站测评', '作品发行', '提案', '从用户到贡献者']) {
+      expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument()
+    }
+    expect(screen.getByText(/受理才算提案成立/)).toBeInTheDocument()
+    expect(screen.getByText(/只提 PR 不指 Issue 是无据/)).toBeInTheDocument()
   })
 
   it('产出渲染，旧六步法与代金券不再出现', () => {

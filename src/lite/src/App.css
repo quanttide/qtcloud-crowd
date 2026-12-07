@@ -285,6 +285,17 @@
   gap: 0.6rem;
 }
 
+/* 模板页：一类一块，块间留白区分 */
+.methodCategory + .methodCategory {
+  margin-top: 1.6rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.methodCategory > .categoryHead:first-child {
+  margin-top: 0.9rem;
+}
+
 .methodPara {
   margin: 0.5rem 0 0;
   line-height: 1.65;
