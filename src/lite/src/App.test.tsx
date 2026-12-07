@@ -29,9 +29,9 @@ describe('任务清单', () => {
     expect(screen.getByText('测评量潮咨询 Lite')).toBeInTheDocument()
   })
 
-  it('新增三本任务：小说发行与两本提案进清单', () => {
+  it('新增两本提案任务进清单', () => {
     render(<App />)
-    expect(screen.getByText('小说发行工作室')).toBeInTheDocument()
+    expect(screen.queryByText('小说发行工作室')).toBeNull()
     expect(screen.getByText('给量潮课堂 Site 提一个 Issue')).toBeInTheDocument()
     expect(screen.getByText('给量潮课堂 Lite 提一个 Issue')).toBeInTheDocument()
   })
