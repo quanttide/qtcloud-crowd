@@ -1,0 +1,60 @@
+# lite 的 CI：PR 与主分支提交触发（不设手动触发，部署另有 deploy-lite.yml 由 tag 触发）。
+#
+# 两件事：
+#   1. 跑测试、类型检查、lint
+#   2. 对账：从众包档案重新生成静态载荷，与仓内文件不一致就红——防止有人手改 lite 数据、
+#      或改了档案忘了同步，出现「档案是事实源但页面另一套」的漂移。
+#
+# 档案仓（quanttide-profile-of-crowd-sourcing）以 checkout 方式并入 workspace，
+# 通过 --profile 指给脚本；本地默认路径 ../../data/profile 是域层的子模块位置。
+name: CI Lite
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/lite/**', 'scripts/**']
+  pull_request:
+    paths: ['src/lite/**', 'scripts/**']
+
+concurrency:
+  group: ci-lite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test & drift check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout profile archive
+        uses: actions/checkout@v4
+        with:
+          repository: quanttide/quanttide-profile-of-crowd-sourcing
+          path: .profile
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install
+        working-directory: src/lite
+        run: npm ci
+
+      - name: Type check
+        working-directory: src/lite
+        run: npx tsc -b
+
+      - name: Lint
+        working-directory: src/lite
+        run: npm run lint
+
+      - name: Test
+        working-directory: src/lite
+        run: npm test
+
+      - name: Drift check against archive
+        working-directory: src/lite
+        run: node ../../scripts/sync-profile.mjs --check --profile "$GITHUB_WORKSPACE/.profile"

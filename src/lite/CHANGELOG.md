@@ -6,6 +6,18 @@
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **静态载荷改为从众包档案生成**：新增 `scripts/sync-profile.mjs`，读 `data/profile/quanttide-tech/tasks/*.md` 与 `categories/*.md`，生成 `src/lite/src/data/tasks.json`、`categories.json`；`models/task.ts` 与 `models/template.ts` 只留类型、两把尺枚举与 import，手写数据整体删除
+- **两把尺改由档案定义**：取值写在档案 frontmatter 的 `requirement` / `acceptance`，页面侧不再手写
+- **空挂类别消失**：类别改由档案 `published` 决定去留，作品发行（小说发行不上架）不再显示为一个没有任务的类别
+
+### Added
+
+- `npm run sync` / `npm run sync:check`：生成与对账；`.github/workflows/ci-lite.yml` 在 PR 与主分支提交上跑 test + drift check，档案改了不重新生成会红
+
 ## [0.1.0-alpha.7] - 2026-12-07
 
 ### Added
