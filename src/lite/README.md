@@ -58,4 +58,4 @@ npm run sync:check   # 只校验：与档案不一致就非零退出（CI 跑这
 
 - 流水线：`.github/workflows/deploy-lite.yml`（对齐同族 qtclass / qtcloud-org；只由 tag 触发，不设手动触发）
 - 基础设施：`../../manifests/terraform/lite.tf`（桶 `qtcloud-crowd-lite`）+ `cdn.tf`（CDN `lite.crowd.cloud.quanttide.com`、强制 HTTPS、DNS CNAME）；证书 acme.sh 单域名续期自动重绑（`~/.acme.sh/deploy-cdn-cert-crowd-lite.sh`）
-- 已发布：`lite/v0.1.0-beta.2`（2026-12-07），线上 https://lite.crowd.cloud.quanttide.com
+- 已发布：`lite/v0.1.0-beta.3`（2026-12-07），线上 https://lite.crowd.cloud.quanttide.com
