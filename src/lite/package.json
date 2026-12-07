@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "sync": "node ../../scripts/sync-profile.mjs",
+    "sync:check": "node ../../scripts/sync-profile.mjs --check"
   },
   "dependencies": {
     "react": "^19.2.6",

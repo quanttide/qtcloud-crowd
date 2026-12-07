@@ -112,12 +112,13 @@ describe('模板页', () => {
     expect(screen.getByText(/发现——回答三问/)).toBeInTheDocument()
   })
 
-  it('四个类别都渲染', () => {
+  it('三个已上架的类别渲染，作品发行不上架', () => {
     openTemplate()
-    for (const name of ['网站测评', '作品发行', '提案', '从用户到贡献者']) {
+    for (const name of ['网站测评', '提案', '从用户到贡献者']) {
       expect(screen.getByRole('heading', { level: 3, name })).toBeInTheDocument()
     }
     expect(screen.getByText(/受理才算提案成立/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 3, name: '作品发行' })).toBeNull()
     expect(screen.getByText(/只提 PR 不指 Issue 是无据/)).toBeInTheDocument()
   })
 

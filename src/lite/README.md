@@ -25,7 +25,9 @@ src/
 ├── pages/TaskList.tsx     # 任务清单：两排筛选 + 卡片（含两把尺标注）
 ├── pages/Template.tsx     # 模板：网站测评类别的固定方法
 ├── pages/TaskDetail.tsx   # 任务详情：按字段渲染档案结构，不落原始 Markdown
-├── models/task.ts         # 任务契约（摘要 + 两把尺 + 结构化详情）与静态载荷
+├── data/tasks.json        # 生成物：任务静态载荷（勿手改，改档案后 npm run sync）
+├── data/categories.json   # 生成物：类别静态载荷（勿手改）
+├── models/task.ts         # 任务契约（摘要 + 两把尺 + 结构化详情），只留形状与枚举
 ├── models/template.ts     # 模板/类别契约：类别说明、固定方法、产出
 └── App.tsx                # 外壳：顶栏 + 路由 + 底部两页签
 ```
@@ -34,11 +36,21 @@ src/
 
 ## 数据面
 
-契约静态先行：页面只认 `models/task.ts` 的 `Task` 形状，数据源当前为仓内静态载荷（只收 `status=published` 的任务，源 `src/provider/data/crowd.json`）；provider 数据 API（`GET /api/tasks?status=published`）接通后换数据源，页面不动。
+契约静态先行：页面只认 `models/task.ts` 的 `Task` 形状。载荷**由众包档案生成**，不在本仓手写：
+
+```bash
+npm run sync         # 读 ../../data/profile（域层档案仓）→ 写 src/data/*.json
+npm run sync:check   # 只校验：与档案不一致就非零退出（CI 跑这条）
+```
+
+- 事实源：`data/profile/quanttide-tech/tasks/*.md` 与 `categories/*.md`，元数据（含两把尺 `requirement` / `acceptance`）在 frontmatter，详情在正文章节
+- 只收 `published: true` 的档案：档案存在但不发布（如小说发行）是显式状态，不会在页面留一个空挂类别
+- 生成物 `src/data/*.json` 是构建输入，改了档案不跑 `npm run sync` 就是漂移，CI 的 drift check 会红
+- provider 数据 API（`GET /api/tasks?status=published`）接通后换数据源，页面不动
 
 公开层放 `title / description` 加两把尺标签，任务详情另挂结构化字段（业务 / 类别 / 状态 / 任务背景 / 任务内容 / 任务输入 / 交付物 / 验收 / 其他）——报酬与 Issue 认领暂不展示。验收准则、执行方与结算等内部数据留后台，不进本站（见 `docs/dev-guide/roadmap.md` 公开桶语义）。
 
-模板/类别同理：`models/template.ts` 是「这类任务怎么写」的公开固化，事实源为 `data/profile/quanttide-tech/categories/trial-website.md`（众包档案仓），两边同步维护。
+模板/类别同理：生成自 `categories/*.md`，不再两边各自维护。
 
 ## 部署
 
@@ -46,4 +58,4 @@ src/
 
 - 流水线：`.github/workflows/deploy-lite.yml`（对齐同族 qtclass / qtcloud-org；只由 tag 触发，不设手动触发）
 - 基础设施：`../../manifests/terraform/lite.tf`（桶 `qtcloud-crowd-lite`）+ `cdn.tf`（CDN `lite.crowd.cloud.quanttide.com`、强制 HTTPS、DNS CNAME）；证书 acme.sh 单域名续期自动重绑（`~/.acme.sh/deploy-cdn-cert-crowd-lite.sh`）
-- 已发布：`lite/v0.1.0-alpha.6`（2026-11-29），线上 https://lite.crowd.cloud.quanttide.com
+- 已发布：`lite/v0.1.0-alpha.7`（2026-12-07），线上 https://lite.crowd.cloud.quanttide.com
