@@ -18,6 +18,6 @@
 | site | v0.1.0-alpha.1 | 2026-08-25 | ✅ `site/v0.1.0-alpha.1` | ✅ 正常 |
 | studio | v0.1.0-alpha.1 | 2026-08-25 | ❌ 未打 tag | - |
 | cli | v0.1.0-alpha.1 | 2026-08-25 | ❌ 未打 tag | - |
-| lite | 0.1.0-beta.2 | 2026-12-07 | ✅ `lite/v0.1.0-beta.2` | ✅ 正常 |
+| lite | 0.1.0-beta.3 | 2026-12-07 | ✅ `lite/v0.1.0-beta.3` | ✅ 正常 |
 
 详见 [ROADMAP.md](docs/dev-guide/roadmap.md)。
