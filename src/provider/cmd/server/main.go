@@ -54,6 +54,12 @@ func newStore(storeType string) store.Store {
 // 任务注册在 /api/tasks 与 /api/tasks/（写回 API 走子路径 /claim、/deliver）。
 func newMux(st store.Store, dataKey string) http.Handler {
 	mux := http.NewServeMux()
+	// 存活检查：免鉴权，FC 与 k8s 探活打这个路径
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
 	tasks := task.NewHandler(task.NewRepository(st, dataKey))
 	mux.Handle("/api/tasks", tasks)
 	mux.Handle("/api/tasks/", tasks)

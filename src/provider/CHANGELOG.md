@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `GET /healthz` 存活检查（免鉴权）：探活口径全树统一为 `/healthz`。
+
 ## [0.1.0-alpha.3] - 2026-08-26
 
 ### Changed
