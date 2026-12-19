@@ -12,6 +12,7 @@ qtclass 已在线上生产，众包云尚未投入实际使用；任务契约以
 - [x] 众包 provider 部署 alpha.5 并在生产验证 `GET /tasks?status=published`（返回 10 本 published 任务书）
 - [x] cli 云端化（2026-12-19）：移除本地数据文件，全部命令走 provider HTTP API；新增 `tasks publish` / `tasks offline`；默认生产 API
 - [x] provider 路由去掉 `/api` 前缀（2026-12-19）：统一为 `/tasks` / `/partners` / `/settlements`；网关对外 `/qtcloud-crowd/...`；qtclass 与 cli 同步切换
+- [x] 上线验证（2026-12-19）：provider alpha.6 与网关新路径已部署；`/qtcloud-crowd/tasks|partners|settlements` 均 200，旧 `/qtcloud-crowd/api/*` 为 404
 - [ ] 认领/交付写回与课堂实践验收打通（与 qtclass-provider 0.5.0 一并规划）
 
 ## 待办
