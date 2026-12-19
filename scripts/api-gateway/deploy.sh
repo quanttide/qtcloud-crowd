@@ -6,7 +6,8 @@
 #
 # 对外路径统一为 /qtcloud-crowd/{tasks,partners,settlements}，不再带 /api 前缀；
 # provider 后端路径同步为 /{tasks,partners,settlements}。
-# 既有 API 会被 ModifyApi 更新到当前定义，新增 API 走 CreateApi。
+# API 网关不允许修改已发布 API 的请求路径，因此同名 API 路径变化时删除重建；
+# 路径已正确的跳过，新增 API 走 CreateApi。
 set -euo pipefail
 
 GROUP_NAME=qtcloud
@@ -66,25 +67,39 @@ APIS=(
 
 for entry in "${APIS[@]}"; do
   IFS='|' read -r name method reqpath svcpath <<< "$entry"
-  API_ID=$(aliyun_retry aliyun cloudapi DescribeApis --GroupId "$GROUP_ID" --ApiName "$name" --PageNumber 1 --PageSize 100 |
-    python3 -c "
+  SUMMARY=$(aliyun_retry aliyun cloudapi DescribeApis --GroupId "$GROUP_ID" --ApiName "$name" --PageNumber 1 --PageSize 100)
+  ROWS=$(printf '%s' "$SUMMARY" | python3 -c "
 import json,sys
 d=json.load(sys.stdin)
 for a in d.get('ApiSummarys',{}).get('ApiSummary',[]):
-    if a['ApiName']=='$name': print(a['ApiId'])
+    if a['ApiName']=='$name': print(f\"{a['ApiId']}|{a.get('ApiPath','')}\")
 " || true)
+
+  API_ID=""
+  API_PATH=""
+  while IFS='|' read -r id path; do
+    if [ -n "$id" ]; then
+      API_ID="$id"
+      API_PATH="$path"
+      break
+    fi
+  done <<< "$ROWS"
 
   REQ="{\"RequestProtocol\":\"HTTPS\",\"RequestHttpMethod\":\"$method\",\"RequestPath\":\"$reqpath\",\"BodyFormat\":\"STREAM\"}"
   SVC="{\"ServiceProtocol\":\"HTTP\",\"ServiceAddress\":\"$CROWD_FC\",\"ServicePath\":\"$svcpath\",\"ServiceHttpMethod\":\"$method\",\"Mock\":\"FALSE\",\"ContentTypeCatagory\":\"CLIENT\",\"ServiceTimeout\":60}"
 
-  if [ -n "$API_ID" ]; then
-    aliyun_retry aliyun cloudapi ModifyApi \
-      --GroupId "$GROUP_ID" --ApiId "$API_ID" --ApiName "$name" --Description "$name" \
-      --RequestConfig "$REQ" --ServiceConfig "$SVC" \
-      --Visibility PUBLIC --AuthType ANONYMOUS \
-      --ResultType JSON --ResultSample '{}' > /dev/null
-    echo "updated api: $name ($API_ID)"
+  if [ -n "$API_ID" ] && [ "$API_PATH" = "$reqpath" ]; then
+    echo "api unchanged: $name ($API_ID)"
   else
+    if [ -n "$API_ID" ]; then
+      echo "delete api: $name ($API_ID) [$API_PATH -> $reqpath]"
+      # 已发布 API 需先下线，否则 DeleteApi 报 DependencyViolationApi
+      aliyun_retry aliyun cloudapi AbolishApi --GroupId "$GROUP_ID" --ApiId "$API_ID" --StageName RELEASE > /dev/null 2>&1 || true
+      sleep 2
+      aliyun_retry aliyun cloudapi DeleteApi --GroupId "$GROUP_ID" --ApiId "$API_ID" > /dev/null
+      sleep 2
+      API_ID=""
+    fi
     API_ID=$(aliyun_retry aliyun cloudapi CreateApi \
       --GroupId "$GROUP_ID" --ApiName "$name" --Description "$name" \
       --RequestConfig "$REQ" --ServiceConfig "$SVC" \
