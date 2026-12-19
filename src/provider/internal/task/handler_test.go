@@ -268,3 +268,147 @@ func putOK(t *testing.T, h http.Handler, body string) {
 		t.Fatalf("PUT want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 }
+
+// TestTaskDetailGet 单任务读取：命中 200，未知 404。
+func TestTaskDetailGet(t *testing.T) {
+	h, _ := newTestHandler(t)
+	putOK(t, h, taskBody("t1", "A", "published", `["达标"]`))
+
+	rec := doJSON(t, h, http.MethodGet, "/tasks/t1", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET 详情 want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var got Task
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Slug != "t1" || got.Title != "A" {
+		t.Fatalf("详情不符: %+v", got)
+	}
+
+	if rec := doJSON(t, h, http.MethodGet, "/tasks/nope", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("未知任务 want 404, got %d", rec.Code)
+	}
+}
+
+// TestTaskUpdatePartial 局部更新：只覆盖传入字段，detail 按字段合并、数组整体替换，status 不变。
+func TestTaskUpdatePartial(t *testing.T) {
+	h, _ := newTestHandler(t)
+	putOK(t, h, taskBody("t1", "A", "published", `["旧验收"]`))
+
+	body := `{"title":"新标题","detail":{"acceptance":["新验收"]}}`
+	rec := doJSON(t, h, http.MethodPut, "/tasks/t1", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("局部更新 want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var got Task
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "新标题" {
+		t.Fatalf("title 未更新: %+v", got)
+	}
+	if got.Status != StatusPublished {
+		t.Fatalf("status 应保持不变, got %s", got.Status)
+	}
+	if got.Detail.Business != "量潮课堂" {
+		t.Fatalf("detail 未传入的字段应保留, got %+v", got.Detail)
+	}
+	if len(got.Detail.Acceptance) != 1 || got.Detail.Acceptance[0] != "新验收" {
+		t.Fatalf("acceptance 应整体替换, got %+v", got.Detail.Acceptance)
+	}
+}
+
+// TestTaskUpdateRejectsBadPatch 非法局部更新：改 slug / 未知字段 / 空 body 都返回 400。
+func TestTaskUpdateRejectsBadPatch(t *testing.T) {
+	h, _ := newTestHandler(t)
+	putOK(t, h, taskBody("t1", "A", "pending", `["达标"]`))
+
+	if rec := doJSON(t, h, http.MethodPut, "/tasks/t1", `{"slug":"t9"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("改 slug want 400, got %d", rec.Code)
+	}
+	if rec := doJSON(t, h, http.MethodPut, "/tasks/t1", `{"reward":1}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("未知字段 want 400, got %d", rec.Code)
+	}
+	if rec := doJSON(t, h, http.MethodPut, "/tasks/t1", `{}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("空 patch want 400, got %d", rec.Code)
+	}
+	// published 任务把验收清空 → 400（说不清验收不能上架）。
+	if rec := doJSON(t, h, http.MethodPut, "/tasks/t1", `{"status":"published","detail":{"acceptance":[]}}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("published 无验收 want 400, got %d", rec.Code)
+	}
+	if rec := doJSON(t, h, http.MethodPut, "/tasks/t1", `{"detail":null}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("detail=null want 400, got %d", rec.Code)
+	}
+}
+
+// TestTaskDeleteGuards 删除：普通任务可删；已认领/已完成/已结算默认拒绝，force 放行。
+func TestTaskDeleteGuards(t *testing.T) {
+	h, key := newTestHandler(t)
+	putOK(t, h, taskBody("pending-task", "P", "pending", `["达标"]`))
+	putOK(t, h, taskBody("accepted-task", "A", "accepted", `["达标"]`))
+	putOK(t, h, taskBody("done-task", "D", "done", `["达标"]`))
+	putOK(t, h, taskBody("settled-task", "S", "done", `["达标"]`))
+
+	// 预置一笔结算，引用 settled-task。
+	seedSettlement(t, key, "s1", "settled-task", "p1")
+
+	// 普通任务：直接删除。
+	rec := doJSON(t, h, http.MethodDelete, "/tasks/pending-task", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("普通任务 want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var deleted Task
+	if err := json.Unmarshal(rec.Body.Bytes(), &deleted); err != nil {
+		t.Fatal(err)
+	}
+	if deleted.Slug != "pending-task" {
+		t.Fatalf("返回被删任务不符: %+v", deleted)
+	}
+
+	// 未知任务：404。
+	if rec := doJSON(t, h, http.MethodDelete, "/tasks/nope", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("未知任务 want 404, got %d", rec.Code)
+	}
+	// 已认领：409。
+	if rec := doJSON(t, h, http.MethodDelete, "/tasks/accepted-task", ""); rec.Code != http.StatusConflict {
+		t.Fatalf("已认领 want 409, got %d", rec.Code)
+	}
+	// 已完成：409。
+	if rec := doJSON(t, h, http.MethodDelete, "/tasks/done-task", ""); rec.Code != http.StatusConflict {
+		t.Fatalf("已完成 want 409, got %d", rec.Code)
+	}
+	// 已结算：409。
+	if rec := doJSON(t, h, http.MethodDelete, "/tasks/settled-task", ""); rec.Code != http.StatusConflict {
+		t.Fatalf("已结算 want 409, got %d", rec.Code)
+	}
+	// force：放行。
+	for _, slug := range []string{"accepted-task", "done-task", "settled-task"} {
+		if rec := doJSON(t, h, http.MethodDelete, "/tasks/"+slug+"?force=1", ""); rec.Code != http.StatusOK {
+			t.Fatalf("%s force 删除 want 200, got %d: %s", slug, rec.Code, rec.Body.String())
+		}
+	}
+
+	got := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/tasks", ""))
+	if len(got) != 0 {
+		t.Fatalf("删除后应无任务, got %+v", got)
+	}
+}
+
+// seedSettlement 往共享数据集里塞一笔结算（模拟任务已有账目引用）。
+func seedSettlement(t *testing.T, key, id, taskID, partnerID string) {
+	t.Helper()
+	raw, err := store.NewLocal().Get(t.Context(), key)
+	if err != nil {
+		t.Fatalf("seed read: %v", err)
+	}
+	var ds store.Dataset
+	if err := json.Unmarshal(raw, &ds); err != nil {
+		t.Fatalf("seed unmarshal: %v", err)
+	}
+	body := `{"id":"` + id + `","task_id":"` + taskID + `","partner_id":"` + partnerID + `","amount":100,"settled_at":"2026-12-19T10:00:00+08:00"}`
+	ds.Settlements = append(ds.Settlements, json.RawMessage(body))
+	if err := ds.Save(t.Context(), store.NewLocal(), key); err != nil {
+		t.Fatalf("seed save: %v", err)
+	}
+}

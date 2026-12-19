@@ -82,6 +82,23 @@ src/
 └── main.dart          # 入口接线
 ```
 
+## 管理 API：更新与删除
+
+| 资源 | 读取 | 更新 | 删除 |
+|------|------|------|------|
+| 任务 | `GET /tasks/{slug}` | `PUT /tasks/{slug}`（局部：只覆盖请求体字段，`detail` 按字段合并、数组整体替换） | `DELETE /tasks/{slug}` |
+| 执行方 | `GET /partners/{id}` | `PUT /partners/{id}`（局部） | `DELETE /partners/{id}` |
+| 结算 | `GET /settlements/{id}` | —（账本不改数） | `DELETE /settlements/{id}`（更正） |
+
+删除守卫（默认 409，`?force=1` 才放行）：
+
+- 任务：已认领（`accepted`）、已完成（`done`）、已有结算；
+- 执行方：仍被任务（`partner_id`）或结算引用。
+
+局部更新返回 400 的情形：空 patch、未知字段、试图改 `slug` / `id`、写入后不合约（如 `published` 无验收标准）。对象不存在统一 404。
+
+**已知缺口**：网关当前全站 `ANONYMOUS`，写接口（含删除）没有鉴权；管理面鉴权与软删除/审计列入 provider `0.1.0-alpha.8` 计划。
+
 ## 数据模型（最精简）
 
 ```

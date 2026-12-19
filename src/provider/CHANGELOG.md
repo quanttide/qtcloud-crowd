@@ -1,5 +1,21 @@
 # Changelog
 
+> 本文件为 `provider` scope（Go 服务端）的版本记录。
+
+## [Unreleased]
+
+### Added
+
+- 任务详情与局部更新：`GET /tasks/{slug}`、`PUT /tasks/{slug}`（只覆盖请求体出现的字段；`detail` 按字段合并、数组整体替换；`slug` 不可改）
+- 任务删除：`DELETE /tasks/{slug}`，默认拒绝已认领（accepted）、已完成（done）、已有结算的任务，`?force=1` 放行
+- 执行方详情、局部更新与删除：`GET/PUT/DELETE /partners/{id}`，删除默认拒绝仍被任务或结算引用的执行方，`?force=1` 放行
+- 结算单笔读取与删除：`GET/DELETE /settlements/{id}`；结算按账本处理，只增删不改数
+
+### Changed
+
+- 任务写入校验统一：`slug` 必填、`status` 必须是 pending/reviewing/published/accepted/done、进入 reviewing/published 必须有验收标准（`PUT /tasks` 同步生效）
+- `/tasks/{slug}`、`/partners/{id}`、`/settlements/{id}` 详情路由补齐；集合路径上不支持的方法返回 405（不再落到 404）
+
 ## [0.1.0-alpha.6] - 2026-12-19
 
 ### Fixed（破坏性，调用方同步切换）

@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-crowd-cli"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 edition = "2024"
 description = "量潮众包管理云 CLI——管理方工具（任务/执行方/结算），经 provider API 操作云端"
 authors = ["QuantTide <opensource@quanttide.com>"]

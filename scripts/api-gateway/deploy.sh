@@ -59,10 +59,14 @@ APIS=(
   "qtcloud-crowd-partners-put|PUT|/qtcloud-crowd/partners|/partners"
   "qtcloud-crowd-partners-post|POST|/qtcloud-crowd/partners|/partners"
   "qtcloud-crowd-partner-detail|GET|/qtcloud-crowd/partners/{id}|/partners/{id}"
+  "qtcloud-crowd-partner-detail-put|PUT|/qtcloud-crowd/partners/{id}|/partners/{id}"
+  "qtcloud-crowd-partner-detail-delete|DELETE|/qtcloud-crowd/partners/{id}|/partners/{id}"
   "qtcloud-crowd-partner-certify|POST|/qtcloud-crowd/partners/{id}/certify|/partners/{id}/certify"
   # settlements
   "qtcloud-crowd-settlements|GET|/qtcloud-crowd/settlements|/settlements"
   "qtcloud-crowd-settlements-post|POST|/qtcloud-crowd/settlements|/settlements"
+  "qtcloud-crowd-settlement-detail|GET|/qtcloud-crowd/settlements/{id}|/settlements/{id}"
+  "qtcloud-crowd-settlement-detail-delete|DELETE|/qtcloud-crowd/settlements/{id}|/settlements/{id}"
 )
 
 for entry in "${APIS[@]}"; do

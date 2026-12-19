@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `tasks update <slug> --file <patch.json>`：局部更新任务（只提交文件里的字段，`detail` 按字段合并）
+- `tasks delete <slug> --yes [--force]`：删除任务；默认拒绝已认领/已完成/已结算任务
+- `partners update <id> --name/--type/--certified`：局部更新执行方
+- `partners delete <id> --yes [--force]`：删除执行方；默认拒绝仍被任务或结算引用的执行方
+- `settlements delete <id> --yes`：删除单笔结算（账本更正，不提供改数）
+
 ## [0.1.0-alpha.3] - 2026-12-19
 
 ### Fixed

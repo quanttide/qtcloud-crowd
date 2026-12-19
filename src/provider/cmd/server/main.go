@@ -64,7 +64,9 @@ func newMux(st store.Store, dataKey string) http.Handler {
 	mux.Handle("/tasks", tasks)
 	mux.Handle("/tasks/", tasks)
 	mux.Handle("/partners", partner.NewHandler(partner.NewRepository(st, dataKey)))
+	mux.Handle("/partners/", partner.NewHandler(partner.NewRepository(st, dataKey)))
 	mux.Handle("/settlements", settlement.NewHandler(settlement.NewRepository(st, dataKey)))
+	mux.Handle("/settlements/", settlement.NewHandler(settlement.NewRepository(st, dataKey)))
 	return mux
 }
 

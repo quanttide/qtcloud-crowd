@@ -31,14 +31,19 @@ qtcloud-crowd tasks publish tasks.json                # 上架任务书（文件
 qtcloud-crowd tasks offline <slug>                    # 下线已上架任务（published → pending，保留数据）
 qtcloud-crowd tasks review <slug> --action approve    # 验收通过 → done
 qtcloud-crowd tasks review <slug> --action reject     # 打回 → pending
+qtcloud-crowd tasks update <slug> --file patch.json   # 局部更新（只改文件里出现的字段）
+qtcloud-crowd tasks delete <slug> --yes               # 删除（--force 跳过状态/结算守卫）
 
 # 人：执行方
 qtcloud-crowd partners list                           # 名单 + 认证状态
 qtcloud-crowd partners certify <id>                   # 认证 → 已认证
+qtcloud-crowd partners update <id> --name 张三 --certified true   # 局部更新
+qtcloud-crowd partners delete <id> --yes              # 删除（--force 跳过引用守卫）
 
 # 财：结算
 qtcloud-crowd settlements list                        # 结算台账
 qtcloud-crowd settlements add <slug> <partner_id> <amount>  # 记一笔（任务必须已验收）
+qtcloud-crowd settlements delete <id> --yes           # 删除单笔（账本更正，不可改数）
 ```
 
 ## 上架前的任务书校验
@@ -63,6 +68,12 @@ qtcloud-crowd settlements add <slug> <partner_id> <amount>  # 记一笔（任务
 | Settlement | `id` / `task_id` / `partner_id` / `amount` / `settled_at`（ISO 8601） |
 
 任务对象按 JSON 原样透传（含 `tags`、`partner_id`），CLI 只改生命周期 `status`，不丢服务端字段。
+
+## 更新与删除的边界
+
+- **更新是局部的**：`tasks update` / `partners update` 只提交文件或参数里出现的字段，服务端按字段合并；`detail` 按字段合并、数组整体替换。对象不存在返回 404，未知字段返回 400，`slug` / `id` 不允许改。
+- **删除不可恢复**：所有删除命令都必须显式加 `--yes`；`tasks delete` 默认拒绝已认领（accepted）、已完成（done）、已有结算的任务，`partners delete` 默认拒绝仍被任务或结算引用的执行方，要跳过守卫必须再加 `--force`。
+- **结算只增删、不改数**：记错只能删掉重记，没有 update 命令；删除前请先确认这是更正而不是抹账。
 
 ## 模型层校验
 

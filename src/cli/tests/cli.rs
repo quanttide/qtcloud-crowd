@@ -299,3 +299,133 @@ fn settlements_add_reads_then_posts() {
     assert!(body["id"].as_str().unwrap().starts_with("stl-"));
     assert!(!body["settled_at"].as_str().unwrap().is_empty());
 }
+
+#[test]
+fn tasks_update_puts_partial_patch_to_detail() {
+    let patch = json!({ "title": "新标题", "detail": { "acceptance": ["新验收"] } });
+    let path = write_task_file("update", &patch);
+    let mock = MockServer::start(vec![(200, sample_task("t1", "published").to_string())]);
+    let out = run(
+        &mock.base,
+        &["tasks", "update", "t1", path.to_str().unwrap()],
+    );
+    assert_ok(&out);
+
+    let req = mock.take();
+    assert_eq!(req.method, "PUT");
+    assert_eq!(req.path, "/tasks/t1");
+    let body: Value = serde_json::from_str(&req.body).unwrap();
+    assert_eq!(body["title"], "新标题");
+    assert!(body.get("slug").is_none(), "只应发送 patch 字段: {body}");
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已更新"));
+
+    let _ = fs::remove_file(path);
+}
+
+#[test]
+fn tasks_update_rejects_slug_mismatch_before_request() {
+    let patch = json!({ "slug": "t9", "title": "新标题" });
+    let path = write_task_file("update-mismatch", &patch);
+    let out = run(
+        "http://127.0.0.1:9",
+        &["tasks", "update", "t1", path.to_str().unwrap()],
+    );
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("不一致"), "stderr: {stderr}");
+
+    let _ = fs::remove_file(path);
+}
+
+#[test]
+fn tasks_delete_requires_yes_before_request() {
+    let out = run("http://127.0.0.1:9", &["tasks", "delete", "t1"]);
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("--yes"), "stderr: {stderr}");
+}
+
+#[test]
+fn tasks_delete_sends_delete_with_force() {
+    let mock = MockServer::start(vec![(200, sample_task("t1", "done").to_string())]);
+    let out = run(&mock.base, &["tasks", "delete", "t1", "--yes", "--force"]);
+    assert_ok(&out);
+
+    let req = mock.take();
+    assert_eq!(req.method, "DELETE");
+    assert_eq!(req.path, "/tasks/t1?force=1");
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已删除任务"));
+}
+
+#[test]
+fn partners_update_puts_partial_patch_to_detail() {
+    let mock = MockServer::start(vec![(
+        200,
+        json!({ "id": "p1", "name": "张三丰", "type": "agent", "certified": false }).to_string(),
+    )]);
+    let out = run(
+        &mock.base,
+        &["partners", "update", "p1", "--name", "张三丰"],
+    );
+    assert_ok(&out);
+
+    let req = mock.take();
+    assert_eq!(req.method, "PUT");
+    assert_eq!(req.path, "/partners/p1");
+    let body: Value = serde_json::from_str(&req.body).unwrap();
+    assert_eq!(body["name"], "张三丰");
+    assert_eq!(
+        body.as_object().unwrap().len(),
+        1,
+        "只应发送传入字段: {body}"
+    );
+}
+
+#[test]
+fn partners_update_requires_a_field() {
+    let out = run("http://127.0.0.1:9", &["partners", "update", "p1"]);
+
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("至少传"), "stderr: {stderr}");
+}
+
+#[test]
+fn partners_delete_sends_delete() {
+    let mock = MockServer::start(vec![(
+        200,
+        json!({ "id": "p1", "name": "张三", "type": "agent", "certified": true }).to_string(),
+    )]);
+    let out = run(&mock.base, &["partners", "delete", "p1", "--yes"]);
+    assert_ok(&out);
+
+    let req = mock.take();
+    assert_eq!(req.method, "DELETE");
+    assert_eq!(req.path, "/partners/p1");
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已删除执行方"));
+}
+
+#[test]
+fn settlements_delete_sends_delete() {
+    let mock = MockServer::start(vec![(
+        200,
+        json!({ "id": "s1", "task_id": "t1", "partner_id": "p1", "amount": 12.5, "settled_at": "2026-12-19T10:00:00Z" }).to_string(),
+    )]);
+    let out = run(&mock.base, &["settlements", "delete", "s1", "--yes"]);
+    assert_ok(&out);
+
+    let req = mock.take();
+    assert_eq!(req.method, "DELETE");
+    assert_eq!(req.path, "/settlements/s1");
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已删除结算"));
+}

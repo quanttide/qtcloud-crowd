@@ -15,6 +15,29 @@ qtclass 已在线上生产，众包云尚未投入实际使用；任务契约以
 - [x] 上线验证（2026-12-19）：provider alpha.6 与网关新路径已部署；`/qtcloud-crowd/tasks|partners|settlements` 均 200，旧 `/qtcloud-crowd/api/*` 为 404
 - [ ] 认领/交付写回与课堂实践验收打通（与 qtclass-provider 0.5.0 一并规划）
 
+## 版本计划
+
+### provider/v0.1.0-alpha.7 + cli/v0.1.0-alpha.4（本版已实现，未发布）
+
+- [x] provider：任务详情/局部更新/删除、执行方详情/局部更新/删除、结算单笔读取/删除；引用与状态守卫
+- [x] cli：`tasks update/delete`、`partners update/delete`、`settlements delete`，删除必须 `--yes`
+- [x] 网关脚本补 `PUT/DELETE /qtcloud-crowd/partners/{id}`、`GET/DELETE /qtcloud-crowd/settlements/{id}`
+- [ ] 打 tag：`provider/v0.1.0-alpha.7`、`cli/v0.1.0-alpha.4`
+- [ ] 部署 provider alpha.7 并执行 `scripts/api-gateway/deploy.sh`（新增路由上线）
+- [ ] 上线验证：详情/更新/删除路径 200，守卫返回 409，未知对象 404
+
+### provider/v0.1.0-alpha.8 + cli/v0.1.0-alpha.5（下一版）
+
+- [ ] 管理面鉴权：写接口（PUT/POST/DELETE）要求管理令牌，网关不再全站 ANONYMOUS
+- [ ] 软删除与审计：删除留 tombstone + 操作人/时间，可恢复
+- [ ] 审核接口收敛：provider 实现 `POST /tasks/{slug}/review`，CLI 从 `PUT /tasks` 切换
+- [ ] 写回 API 进 CLI：`tasks claim/deliver`，打通课堂实践验收闭环
+
+### provider/v0.1.0-alpha.9（未排期）
+
+- [ ] 结算冲正：账本不直接删，改用负向记录冲正
+- [ ] 多租户扩展：`data/{tenant}/crowd.json` 与路径前缀
+
 ## 待办
 
 - [ ] studio 打 tag 并发布

@@ -73,6 +73,24 @@ enum TasksCommand {
         #[arg(long)]
         action: String,
     },
+    /// 局部更新任务（只改文件里出现的字段；detail 按字段合并、数组整体替换）
+    Update {
+        /// 任务 slug
+        slug: String,
+        /// 局部更新 JSON 文件（对象；字段可少）
+        file: String,
+    },
+    /// 删除任务（不可恢复；--yes 确认，--force 跳过状态/结算守卫）
+    Delete {
+        /// 任务 slug
+        slug: String,
+        /// 跳过 provider 守卫（已认领/已完成/已结算）
+        #[arg(long)]
+        force: bool,
+        /// 确认删除
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -83,6 +101,31 @@ enum PartnersCommand {
     Certify {
         /// 执行方 ID
         id: String,
+    },
+    /// 局部更新执行方（name / type / certified 至少传一个）
+    Update {
+        /// 执行方 ID
+        id: String,
+        /// 执行方名称
+        #[arg(long)]
+        name: Option<String>,
+        /// 执行方类型（channel/agent/training）
+        #[arg(long = "type")]
+        partner_type: Option<String>,
+        /// 认证状态（true/false）
+        #[arg(long)]
+        certified: Option<bool>,
+    },
+    /// 删除执行方（不可恢复；--yes 确认，--force 跳过引用守卫）
+    Delete {
+        /// 执行方 ID
+        id: String,
+        /// 跳过 provider 守卫（仍被任务或结算引用）
+        #[arg(long)]
+        force: bool,
+        /// 确认删除
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -99,6 +142,14 @@ enum SettlementsCommand {
         /// 结算金额（元，必须为正数）
         #[arg(allow_negative_numbers = true)]
         amount: f64,
+    },
+    /// 删除单笔结算（账本更正：记错删了重记；--yes 确认）
+    Delete {
+        /// 结算记录 ID
+        id: String,
+        /// 确认删除
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -131,6 +182,7 @@ const DEFAULT_API_BASE: &str = "https://api.quanttide.com/qtcloud-crowd";
 
 const TASK_STATUSES: [&str; 5] = ["pending", "reviewing", "published", "accepted", "done"];
 const REVIEW_ACTIONS: [&str; 2] = ["approve", "reject"];
+const PARTNER_TYPES: [&str; 3] = ["channel", "agent", "training"];
 
 /// qtclass 任务书 detail 必需字段（课堂侧按白名单校验，缺一个整份任务列表会被拒）。
 const DETAIL_KEYS: [&str; 8] = [
@@ -336,6 +388,11 @@ impl Api {
             .send_string(&body.to_string());
         handle_response(result, &format!("POST {path}"))
     }
+
+    fn delete(&self, path: &str) -> Value {
+        let result = self.agent.delete(&self.url(path)).call();
+        handle_response(result, &format!("DELETE {path}"))
+    }
 }
 
 fn handle_response(result: Result<ureq::Response, ureq::Error>, context: &str) -> Value {
@@ -472,6 +529,51 @@ fn tasks_review(api: &Api, slug: &str, action: &str) {
     api.put("/tasks", &task);
 }
 
+/// 局部更新任务：文件里的字段才会被改；slug 必须与参数一致。
+fn tasks_update(api: &Api, slug: &str, file: &str) {
+    let raw = fs::read_to_string(file)
+        .unwrap_or_else(|e| exit_err(&format!("读取更新文件 {file} 失败: {e}")));
+    let patch: Value = serde_json::from_str(&raw)
+        .unwrap_or_else(|e| exit_err(&format!("解析更新文件 {file} 失败: {e}")));
+    let Some(obj) = patch.as_object() else {
+        exit_err("更新文件必须是 JSON 对象（只放要改的字段）");
+    };
+    if obj.is_empty() {
+        exit_err("更新文件为空：至少放一个要改的字段");
+    }
+    if let Some(next) = obj.get("slug").and_then(Value::as_str)
+        && next != slug
+    {
+        exit_err(&format!(
+            "更新文件里的 slug（{next}）与参数（{slug}）不一致"
+        ));
+    }
+    if let Some(status) = obj.get("status").and_then(Value::as_str) {
+        check_status(status).unwrap_or_else(|e| exit_err(&e));
+    }
+
+    let updated = api.put(&format!("/tasks/{slug}"), &patch);
+    println!(
+        "✓ 已更新：{slug} → {}（{}）",
+        task_str(&updated, "title"),
+        task_str(&updated, "status")
+    );
+}
+
+/// 删除任务：不可恢复，必须先 --yes；--force 才跳过 provider 守卫。
+fn tasks_delete(api: &Api, slug: &str, force: bool, yes: bool) {
+    if !yes {
+        exit_err("删除任务不可恢复，确认请加 --yes");
+    }
+    let path = if force {
+        format!("/tasks/{slug}?force=1")
+    } else {
+        format!("/tasks/{slug}")
+    };
+    let deleted = api.delete(&path);
+    println!("✓ 已删除任务：{slug}（{}）", task_str(&deleted, "title"));
+}
+
 fn partners_list(api: &Api) {
     println!("── 执行方清单 ──  {}", api.url("/partners"));
     let partners: Vec<Partner> = serde_json::from_value(api.get("/partners"))
@@ -515,6 +617,68 @@ fn partners_certify(api: &Api, id: &str) {
     partner["certified"] = json!(true);
     api.put("/partners", &partner);
     println!("✓ 已认证：{id} → {name}（已认证）");
+}
+
+/// 局部更新执行方：只传要改的字段。
+fn partners_update(
+    api: &Api,
+    id: &str,
+    name: Option<&str>,
+    partner_type: Option<&str>,
+    certified: Option<bool>,
+) {
+    let mut patch = serde_json::Map::new();
+    if let Some(name) = name {
+        patch.insert("name".to_string(), json!(name));
+    }
+    if let Some(t) = partner_type {
+        if !PARTNER_TYPES.contains(&t) {
+            exit_err(&format!(
+                "非法类型 `{t}`，可选：{}",
+                PARTNER_TYPES.join("/")
+            ));
+        }
+        patch.insert("type".to_string(), json!(t));
+    }
+    if let Some(certified) = certified {
+        patch.insert("certified".to_string(), json!(certified));
+    }
+    if patch.is_empty() {
+        exit_err("至少传 --name / --type / --certified 之一");
+    }
+
+    let updated = api.put(&format!("/partners/{id}"), &Value::Object(patch));
+    println!(
+        "✓ 已更新执行方：{id} → {}（{}，{}）",
+        updated.get("name").and_then(Value::as_str).unwrap_or(""),
+        updated.get("type").and_then(Value::as_str).unwrap_or("-"),
+        if updated
+            .get("certified")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            "已认证"
+        } else {
+            "未认证"
+        }
+    );
+}
+
+/// 删除执行方：不可恢复，必须先 --yes；--force 才跳过引用守卫。
+fn partners_delete(api: &Api, id: &str, force: bool, yes: bool) {
+    if !yes {
+        exit_err("删除执行方不可恢复，确认请加 --yes");
+    }
+    let path = if force {
+        format!("/partners/{id}?force=1")
+    } else {
+        format!("/partners/{id}")
+    };
+    let deleted = api.delete(&path);
+    println!(
+        "✓ 已删除执行方：{id}（{}）",
+        deleted.get("name").and_then(Value::as_str).unwrap_or("")
+    );
 }
 
 fn settlements_list(api: &Api) {
@@ -580,6 +744,20 @@ fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
     );
 }
 
+/// 删除单笔结算（账本更正）：不可恢复，必须先 --yes。
+fn settlements_delete(api: &Api, id: &str, yes: bool) {
+    if !yes {
+        exit_err("删除结算不可恢复，确认请加 --yes");
+    }
+    let deleted = api.delete(&format!("/settlements/{id}"));
+    let amount = deleted.get("amount").and_then(Value::as_f64).unwrap_or(0.0);
+    let task_id = deleted
+        .get("task_id")
+        .and_then(Value::as_str)
+        .unwrap_or("-");
+    println!("✓ 已删除结算：{id} → 任务 {task_id} / {amount:.2} 元");
+}
+
 // ─── 工具函数 ───
 
 /// 生成 ID：`{prefix}-{unix秒}`，冲突则自增。
@@ -629,10 +807,25 @@ fn main() {
             TasksCommand::Publish { file } => tasks_publish(&api, file),
             TasksCommand::Offline { slug } => tasks_offline(&api, slug),
             TasksCommand::Review { slug, action } => tasks_review(&api, slug, action),
+            TasksCommand::Update { slug, file } => tasks_update(&api, slug, file),
+            TasksCommand::Delete { slug, force, yes } => tasks_delete(&api, slug, *force, *yes),
         },
         Command::Partners { command } => match command {
             PartnersCommand::List => partners_list(&api),
             PartnersCommand::Certify { id } => partners_certify(&api, id),
+            PartnersCommand::Update {
+                id,
+                name,
+                partner_type,
+                certified,
+            } => partners_update(
+                &api,
+                id,
+                name.as_deref(),
+                partner_type.as_deref(),
+                *certified,
+            ),
+            PartnersCommand::Delete { id, force, yes } => partners_delete(&api, id, *force, *yes),
         },
         Command::Settlements { command } => match command {
             SettlementsCommand::List => settlements_list(&api),
@@ -641,6 +834,7 @@ fn main() {
                 partner_id,
                 amount,
             } => settlements_add(&api, task_id, partner_id, *amount),
+            SettlementsCommand::Delete { id, yes } => settlements_delete(&api, id, *yes),
         },
     }
 }
