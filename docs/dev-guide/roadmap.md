@@ -22,7 +22,7 @@ qtclass 已在线上生产，众包云尚未投入实际使用；任务契约以
 - [x] provider：任务详情/局部更新/删除、执行方详情/局部更新/删除、结算单笔读取/删除；引用与状态守卫
 - [x] cli：`tasks update/delete`、`partners update/delete`、`settlements delete`，删除必须 `--yes`
 - [x] 网关脚本补 `PUT/DELETE /qtcloud-crowd/partners/{id}`、`GET/DELETE /qtcloud-crowd/settlements/{id}`
-- [ ] 打 tag：`provider/v0.1.0-alpha.7`、`cli/v0.1.0-alpha.4`
+- [x] 打 tag：`provider/v0.1.0-alpha.7`、`cli/v0.1.0-alpha.4`（2026-12-20）
 - [ ] 部署 provider alpha.7 并执行 `scripts/api-gateway/deploy.sh`（新增路由上线）
 - [ ] 上线验证：详情/更新/删除路径 200，守卫返回 409，未知对象 404
 

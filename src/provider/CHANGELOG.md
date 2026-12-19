@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.7] - 2026-12-20
+
 ### Added
 
 - 任务详情与局部更新：`GET /tasks/{slug}`、`PUT /tasks/{slug}`（只覆盖请求体出现的字段；`detail` 按字段合并、数组整体替换；`slug` 不可改）

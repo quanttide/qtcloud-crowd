@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-20
+
 ### Added
 
 - `tasks update <slug> --file <patch.json>`：局部更新任务（只提交文件里的字段，`detail` 按字段合并）
