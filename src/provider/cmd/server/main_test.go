@@ -33,15 +33,15 @@ func TestSmoke(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	// 1) 种子数据可读：课堂线上 10 本任务（已迁入众包）/ 1 执行方 / 1 结算
-	tasks := getList[task.Task](t, srv.URL+"/api/tasks")
+	tasks := getList[task.Task](t, srv.URL+"/tasks")
 	if len(tasks) != 10 {
 		t.Fatalf("种子任务 want 10, got %d", len(tasks))
 	}
-	partners := getList[partner.Partner](t, srv.URL+"/api/partners")
+	partners := getList[partner.Partner](t, srv.URL+"/partners")
 	if len(partners) != 1 {
 		t.Fatalf("种子执行方 want 1, got %d", len(partners))
 	}
-	settlements := getList[settlement.Settlement](t, srv.URL+"/api/settlements")
+	settlements := getList[settlement.Settlement](t, srv.URL+"/settlements")
 	if len(settlements) != 1 || settlements[0].Amount != 888.5 {
 		t.Fatalf("种子结算 want 1 笔 888.5, got %+v", settlements)
 	}
@@ -52,24 +52,24 @@ func TestSmoke(t *testing.T) {
 	if tasks[0].Detail.Business == "" || len(tasks[0].Detail.Acceptance) == 0 {
 		t.Fatalf("种子任务缺任务书 detail: %+v", tasks[0])
 	}
-	published := getList[task.Task](t, srv.URL+"/api/tasks?status=published")
+	published := getList[task.Task](t, srv.URL+"/tasks?status=published")
 	if len(published) != 10 {
 		t.Fatalf("published 查询 want 10, got %d", len(published))
 	}
 
 	// 2) 各写一条：审核发布新任务 / 认证新执行方 / 记一笔结算
-	putJSON(t, srv.URL+"/api/tasks", `{"slug":"t4","title":"整理会议纪要","description":"输出行动项","detail":{"business":"量潮课堂","status":"待认领","background":"会议纪要整理","content":["整理行动项"],"inputs":["会议记录"],"deliverable":"行动项清单","acceptance":["行动项含负责人与截止日"],"notes":[]},"status":"reviewing"}`)
-	putJSON(t, srv.URL+"/api/partners", `{"id":"p2","name":"李四","type":"training","certified":true}`)
-	postJSON(t, srv.URL+"/api/settlements", `{"id":"s2","task_id":"trial-qtdata-lite","partner_id":"p2","amount":200,"settled_at":"2026-08-25T12:00:00+08:00"}`)
+	putJSON(t, srv.URL+"/tasks", `{"slug":"t4","title":"整理会议纪要","description":"输出行动项","detail":{"business":"量潮课堂","status":"待认领","background":"会议纪要整理","content":["整理行动项"],"inputs":["会议记录"],"deliverable":"行动项清单","acceptance":["行动项含负责人与截止日"],"notes":[]},"status":"reviewing"}`)
+	putJSON(t, srv.URL+"/partners", `{"id":"p2","name":"李四","type":"training","certified":true}`)
+	postJSON(t, srv.URL+"/settlements", `{"id":"s2","task_id":"trial-qtdata-lite","partner_id":"p2","amount":200,"settled_at":"2026-08-25T12:00:00+08:00"}`)
 
 	// 3) 再次读取验证写入生效
-	if got := getList[task.Task](t, srv.URL+"/api/tasks"); len(got) != 11 {
+	if got := getList[task.Task](t, srv.URL+"/tasks"); len(got) != 11 {
 		t.Fatalf("写入后任务 want 11, got %d", len(got))
 	}
-	if got := getList[partner.Partner](t, srv.URL+"/api/partners"); len(got) != 2 {
+	if got := getList[partner.Partner](t, srv.URL+"/partners"); len(got) != 2 {
 		t.Fatalf("写入后执行方 want 2, got %d", len(got))
 	}
-	if got := getList[settlement.Settlement](t, srv.URL+"/api/settlements"); len(got) != 2 {
+	if got := getList[settlement.Settlement](t, srv.URL+"/settlements"); len(got) != 2 {
 		t.Fatalf("写入后结算 want 2, got %d", len(got))
 	}
 

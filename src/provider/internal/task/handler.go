@@ -12,10 +12,10 @@ import (
 
 // Handler 暴露任务 REST API：
 //
-//	GET    /api/tasks               任务列表（?status=published 供前台拉取上架）
-//	PUT    /api/tasks               保存单个任务（slug 相同则覆盖；status 走状态机）
-//	POST   /api/tasks/{slug}/claim  写回 API：认领（published→accepted，body: partner_id）
-//	POST   /api/tasks/{slug}/deliver 写回 API：交付（accepted→reviewing）
+//	GET    /tasks               任务列表（?status=published 供前台拉取上架）
+//	PUT    /tasks               保存单个任务（slug 相同则覆盖；status 走状态机）
+//	POST   /tasks/{slug}/claim  写回 API：认领（published→accepted，body: partner_id）
+//	POST   /tasks/{slug}/deliver 写回 API：交付（accepted→reviewing）
 type Handler struct {
 	repo *Repository
 }
@@ -27,11 +27,11 @@ func NewHandler(repo *Repository) http.Handler {
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
-	case r.Method == http.MethodGet && r.URL.Path == "/api/tasks":
+	case r.Method == http.MethodGet && r.URL.Path == "/tasks":
 		h.list(w, r)
-	case r.Method == http.MethodPut && r.URL.Path == "/api/tasks":
+	case r.Method == http.MethodPut && r.URL.Path == "/tasks":
 		h.upsert(w, r)
-	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/tasks/"):
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/tasks/"):
 		h.writeBack(w, r)
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -99,7 +99,7 @@ func (h *Handler) upsert(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, t)
 }
 
-// writeBack 处理前台写回：POST /api/tasks/{id}/claim 与 /deliver。
+// writeBack 处理前台写回：POST /tasks/{id}/claim 与 /deliver。
 // 前台（qtcrowd）依赖后台做写操作，本 API 是唯一入口。
 func (h *Handler) writeBack(w http.ResponseWriter, r *http.Request) {
 	id, action, ok := parseWriteBackPath(r.URL.Path)
@@ -184,9 +184,9 @@ func (h *Handler) getForWriteBack(w http.ResponseWriter, r *http.Request, id str
 	return t, true
 }
 
-// parseWriteBackPath 解析 POST /api/tasks/{id}/{action}，返回 id 与动作。
+// parseWriteBackPath 解析 POST /tasks/{id}/{action}，返回 id 与动作。
 func parseWriteBackPath(path string) (id, action string, ok bool) {
-	rest := strings.TrimPrefix(path, "/api/tasks/")
+	rest := strings.TrimPrefix(path, "/tasks/")
 	i := strings.LastIndex(rest, "/")
 	if i <= 0 || i == len(rest)-1 {
 		return "", "", false

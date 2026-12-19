@@ -163,7 +163,7 @@ fn tasks_list_reads_provider() {
 
     let req = mock.take();
     assert_eq!(req.method, "GET");
-    assert_eq!(req.path, "/api/tasks?status=published");
+    assert_eq!(req.path, "/tasks?status=published");
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("t1"));
@@ -182,7 +182,7 @@ fn tasks_publish_puts_published_to_provider() {
 
     let req = mock.take();
     assert_eq!(req.method, "PUT");
-    assert_eq!(req.path, "/api/tasks");
+    assert_eq!(req.path, "/tasks");
     let body: Value = serde_json::from_str(&req.body).unwrap();
     assert_eq!(body["slug"], "new-task");
     assert_eq!(body["status"], "published");
@@ -204,11 +204,11 @@ fn tasks_offline_reads_then_puts_pending() {
 
     let first = mock.take();
     assert_eq!(first.method, "GET");
-    assert_eq!(first.path, "/api/tasks");
+    assert_eq!(first.path, "/tasks");
 
     let second = mock.take();
     assert_eq!(second.method, "PUT");
-    assert_eq!(second.path, "/api/tasks");
+    assert_eq!(second.path, "/tasks");
     let body: Value = serde_json::from_str(&second.body).unwrap();
     assert_eq!(body["slug"], "old-task");
     assert_eq!(body["status"], "pending");
@@ -252,11 +252,11 @@ fn partners_certify_reads_then_puts_certified() {
 
     let first = mock.take();
     assert_eq!(first.method, "GET");
-    assert_eq!(first.path, "/api/partners");
+    assert_eq!(first.path, "/partners");
 
     let second = mock.take();
     assert_eq!(second.method, "PUT");
-    assert_eq!(second.path, "/api/partners");
+    assert_eq!(second.path, "/partners");
     let body: Value = serde_json::from_str(&second.body).unwrap();
     assert_eq!(body["id"], "p1");
     assert_eq!(body["type"], "agent");
@@ -279,19 +279,19 @@ fn settlements_add_reads_then_posts() {
 
     let tasks = mock.take();
     assert_eq!(tasks.method, "GET");
-    assert_eq!(tasks.path, "/api/tasks");
+    assert_eq!(tasks.path, "/tasks");
 
     let partners = mock.take();
     assert_eq!(partners.method, "GET");
-    assert_eq!(partners.path, "/api/partners");
+    assert_eq!(partners.path, "/partners");
 
     let settlements = mock.take();
     assert_eq!(settlements.method, "GET");
-    assert_eq!(settlements.path, "/api/settlements");
+    assert_eq!(settlements.path, "/settlements");
 
     let post = mock.take();
     assert_eq!(post.method, "POST");
-    assert_eq!(post.path, "/api/settlements");
+    assert_eq!(post.path, "/settlements");
     let body: Value = serde_json::from_str(&post.body).unwrap();
     assert_eq!(body["task_id"], "t1");
     assert_eq!(body["partner_id"], "p1");

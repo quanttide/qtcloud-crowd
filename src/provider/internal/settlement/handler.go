@@ -8,8 +8,8 @@ import (
 
 // Handler 暴露结算 REST API：
 //
-//	GET  /api/settlements  结算台账
-//	POST /api/settlements  验收通过记一笔
+//	GET  /settlements  结算台账
+//	POST /settlements  验收通过记一笔
 type Handler struct {
 	repo *Repository
 }

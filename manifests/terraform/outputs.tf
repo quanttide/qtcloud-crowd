@@ -47,12 +47,12 @@ output "apigateway_domain" {
 output "apigateway_apis" {
   description = "API 网关 API 列表"
   value = {
-    tasks           = "/qtcloud-crowd/api/tasks"
-    task_detail     = "/qtcloud-crowd/api/tasks/{id}"
-    task_claim      = "/qtcloud-crowd/api/tasks/{id}/claim"
-    task_deliver    = "/qtcloud-crowd/api/tasks/{id}/deliver"
-    partners        = "/qtcloud-crowd/api/partners"
-    partner_certify = "/qtcloud-crowd/api/partners/{id}/certify"
-    settlements     = "/qtcloud-crowd/api/settlements"
+    tasks           = "/qtcloud-crowd/tasks"
+    task_detail     = "/qtcloud-crowd/tasks/{id}"
+    task_claim      = "/qtcloud-crowd/tasks/{id}/claim"
+    task_deliver    = "/qtcloud-crowd/tasks/{id}/deliver"
+    partners        = "/qtcloud-crowd/partners"
+    partner_certify = "/qtcloud-crowd/partners/{id}/certify"
+    settlements     = "/qtcloud-crowd/settlements"
   }
 }

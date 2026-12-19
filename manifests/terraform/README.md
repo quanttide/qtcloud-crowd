@@ -17,7 +17,7 @@
 - **HTTP 触发器**：`https://<fc-fn>.<region>.fcapp.run`（直连入口，后续可上系统级 API 网关）
 
 > 前台（qtcrowd site/studio）只经 qtcrowd-provider 数据 API 读任务（上架拉取
-> `GET /api/tasks?status=published` + 认领/交付写回 API），后台不建公开桶、不投递；
+> `GET /tasks?status=published` + 认领/交付写回 API），后台不建公开桶、不投递；
 > 黄页快照由 qtcrowd-provider 拉取后写自己的桶（qtcrowd 仓库 IaC 管理）。
 
 ## 远程状态（OSS backend）

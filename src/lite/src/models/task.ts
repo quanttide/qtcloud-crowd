@@ -1,7 +1,7 @@
 // 任务契约：列表页放摘要与两把尺，详情页放结构化任务详情——详情按字段渲染，不落原始 Markdown。
 // 数据由 scripts/sync-profile.mjs 从众包档案（data/profile/quanttide-tech/tasks/*.md）生成到
 // data/tasks.json，本文件只留形状与枚举；任务内容一律不在页面侧手写，防档案与页面漂移。
-// provider 数据 API 接通后换数据源（GET /api/tasks?status=published），页面不动。
+// provider 数据 API 接通后换数据源（GET /tasks?status=published），页面不动。
 import tasksData from '../data/tasks.json'
 
 // 详情页结构：档案 frontmatter 与章节的结构化副本，一个字段对应档案一处

@@ -15,4 +15,5 @@
 
 ### Fixed
 
-- API 网关部署脚本补充任务根路径的 `PUT /qtcloud-crowd/api/tasks` 路由，与 provider 任务写入接口保持一致。
+- qtcloud-crowd provider 去掉路由 `/api` 前缀：统一为 `/tasks` / `/partners` / `/settlements`；API 网关对外路径同步为 `/qtcloud-crowd/...`，并补上 `PUT /qtcloud-crowd/partners`
+- API 网关部署脚本改为幂等更新：既有 API 走 `ModifyApi`，不再只创建不更新

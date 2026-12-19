@@ -12,10 +12,10 @@
 
 ```
 qtcloud-crowd studio → 后台 provider（私有桶：审核/认证/结算——唯一数据源）
-                          │ 审核通过 = published（状态；GET /api/tasks?status=published 可查）
+                          │ 审核通过 = published（状态；GET /tasks?status=published 可查）
                           ▼
 qtcrowd-provider（前台唯一服务端：拉取上架 + 数据 API + 写操作转发）
-                          ▲ site/studio 读数据 API（{PROVIDER}/api/tasks——不再直读 OSS/CDN）
+                          ▲ site/studio 读数据 API（{PROVIDER}/tasks——不再直读 OSS/CDN）
                           │ 认领/交付（写回 API——经 qtcrowd-provider 转发后台）
                           │
                       qtcrowd site/studio（公开）
@@ -26,8 +26,8 @@ qtcrowd-provider（前台唯一服务端：拉取上架 + 数据 API + 写操作
 - **前台可以依赖后台，反之不行**
 - 后台（qtcloud-crowd provider）只有**私有数据桶**——不建任何公开桶（公开层不在后台图纸中）
 - 前台（qtcrowd）拥有自己的对象存储（qtcrowd-provider 桶）——qtcrowd-provider 上架时写自己的桶
-- 后台发布 = **状态置为 published + API 可查**（`GET /api/tasks?status=published` 供前台上架拉取）
-- 前台依赖后台两处：上架拉取（published 列表）+ 认领/交付写回 API（均经 qtcrowd-provider）；qtclass-provider 也直接拉取后台 `GET /api/tasks?status=published` 作为课堂实践任务源
+- 后台发布 = **状态置为 published + API 可查**（`GET /tasks?status=published` 供前台上架拉取）
+- 前台依赖后台两处：上架拉取（published 列表）+ 认领/交付写回 API（均经 qtcrowd-provider）；qtclass-provider 也直接拉取后台 `GET /tasks?status=published` 作为课堂实践任务源
 
 ### 桶设计
 
@@ -38,9 +38,9 @@ qtcrowd-provider（前台唯一服务端：拉取上架 + 数据 API + 写操作
 
 ### 数据流
 
-- **上架**：qtcrowd-provider 拉取后台 `GET /api/tasks?status=published` → 写自己桶黄页快照
+- **上架**：qtcrowd-provider 拉取后台 `GET /tasks?status=published` → 写自己桶黄页快照
   （title/description/reward/apply_guide）；被认领/关闭的任务下次同步清理（撤回语义）
-- **展示**：site/studio 读 qtcrowd-provider 数据 API（`{PROVIDER}/api/tasks`）——前台自治
+- **展示**：site/studio 读 qtcrowd-provider 数据 API（`{PROVIDER}/tasks`）——前台自治
 - **认领/交付**：写操作 → qtcrowd-provider → 转发后台 API（前台依赖后台）
 
 ### 公开桶语义
@@ -57,7 +57,7 @@ qtcrowd-provider（前台唯一服务端：拉取上架 + 数据 API + 写操作
 |----|---------------|----------------------|
 | 公开层 | `public/tasks/{id}.json` | `public/{tenant}/tasks/{id}.json`——租户市场任务池隔离 |
 | 私有层 | `data/crowd.json` | `data/{tenant}/crowd.json`——租户数据隔离 |
-| 写回 API | `/api/tasks/{id}/claim` | `/api/{tenant}/tasks/...`——后台服务多租户 |
+| 写回 API | `/tasks/{id}/claim` | `/api/{tenant}/tasks/...`——后台服务多租户 |
 
 **约束**：后台不依赖前台（一个后台可服务多个前台市场）；前台是薄壳（读 qtcrowd-provider 数据 API + 写回 API）——新租户市场 = 新前缀 + 新前台实例。
 

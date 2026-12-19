@@ -46,7 +46,7 @@ npm run sync:check   # 只校验：与档案不一致就非零退出（CI 跑这
 - 事实源：`data/profile/quanttide-tech/tasks/*.md` 与 `categories/*.md`，元数据（含两把尺 `requirement` / `acceptance`）在 frontmatter，详情在正文章节
 - 只收 `published: true` 的档案：档案存在但不发布（如小说发行）是显式状态，不会在页面留一个空挂类别
 - 生成物 `src/data/*.json` 是构建输入，改了档案不跑 `npm run sync` 就是漂移，CI 的 drift check 会红
-- provider 数据 API（`GET /api/tasks?status=published`）接通后换数据源，页面不动
+- provider 数据 API（`GET /tasks?status=published`）接通后换数据源，页面不动
 
 公开层放 `title / description` 加两把尺标签，任务详情另挂结构化字段（业务 / 类别 / 状态 / 任务背景 / 任务内容 / 任务输入 / 交付物 / 验收 / 其他）——报酬与 Issue 认领暂不展示。验收准则、执行方与结算等内部数据留后台，不进本站（见 `docs/dev-guide/roadmap.md` 公开桶语义）。
 

@@ -44,17 +44,17 @@ func TestPartnerCertifyFlow(t *testing.T) {
 
 	// 新增待认证执行方
 	body := `{"id":"p1","name":"张三","type":"agent","certified":false}`
-	if rec := doJSON(t, h, http.MethodPut, "/api/partners", body); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPut, "/partners", body); rec.Code != http.StatusOK {
 		t.Fatalf("PUT want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 
 	// 认证动作：certified 置 true
 	body2 := `{"id":"p1","name":"张三","type":"agent","certified":true}`
-	if rec := doJSON(t, h, http.MethodPut, "/api/partners", body2); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPut, "/partners", body2); rec.Code != http.StatusOK {
 		t.Fatalf("PUT 认证 want 200, got %d", rec.Code)
 	}
 
-	got := decodeList[Partner](t, doJSON(t, h, http.MethodGet, "/api/partners", ""))
+	got := decodeList[Partner](t, doJSON(t, h, http.MethodGet, "/partners", ""))
 	if len(got) != 1 || !got[0].Certified {
 		t.Fatalf("want 1 条已认证执行方，got %+v", got)
 	}
@@ -62,7 +62,7 @@ func TestPartnerCertifyFlow(t *testing.T) {
 
 func TestPartnerInvalidTypeRejected(t *testing.T) {
 	h := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodPut, "/api/partners", `{"id":"p1","name":"张三","type":"mystery","certified":false}`)
+	rec := doJSON(t, h, http.MethodPut, "/partners", `{"id":"p1","name":"张三","type":"mystery","certified":false}`)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法 type want 400, got %d", rec.Code)
 	}
@@ -70,7 +70,7 @@ func TestPartnerInvalidTypeRejected(t *testing.T) {
 
 func TestPartnerMissingNameRejected(t *testing.T) {
 	h := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodPut, "/api/partners", `{"id":"p1","type":"agent","certified":false}`)
+	rec := doJSON(t, h, http.MethodPut, "/partners", `{"id":"p1","type":"agent","certified":false}`)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("缺 name want 400, got %d", rec.Code)
 	}
@@ -78,7 +78,7 @@ func TestPartnerMissingNameRejected(t *testing.T) {
 
 func TestPartnerListEmpty(t *testing.T) {
 	h := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodGet, "/api/partners", "")
+	rec := doJSON(t, h, http.MethodGet, "/partners", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d", rec.Code)
 	}

@@ -49,7 +49,7 @@ func decodeList[T any](t *testing.T, rec *httptest.ResponseRecorder) []T {
 
 func TestTaskListEmpty(t *testing.T) {
 	h, _ := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodGet, "/api/tasks", "")
+	rec := doJSON(t, h, http.MethodGet, "/tasks", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d", rec.Code)
 	}
@@ -67,7 +67,7 @@ func TestTaskListStatusFilter(t *testing.T) {
 	putOK(t, h, taskBody("t3", "C", "accepted", `["达标"]`))
 
 	// ?status=published：只返回 published（上架契约：可上架任务）。
-	rec := doJSON(t, h, http.MethodGet, "/api/tasks?status=published", "")
+	rec := doJSON(t, h, http.MethodGet, "/tasks?status=published", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d", rec.Code)
 	}
@@ -82,13 +82,13 @@ func TestTaskListStatusFilter(t *testing.T) {
 	}
 
 	// 不带 status：返回全部（3 条）。
-	all := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/api/tasks", ""))
+	all := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/tasks", ""))
 	if len(all) != 3 {
 		t.Fatalf("不带 status want 全部 3 条, got %d", len(all))
 	}
 
 	// 非法 status → 400。
-	if rec := doJSON(t, h, http.MethodGet, "/api/tasks?status=bogus", ""); rec.Code != http.StatusBadRequest {
+	if rec := doJSON(t, h, http.MethodGet, "/tasks?status=bogus", ""); rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法 status want 400, got %d", rec.Code)
 	}
 }
@@ -96,16 +96,16 @@ func TestTaskListStatusFilter(t *testing.T) {
 func TestTaskUpsertAndOverwrite(t *testing.T) {
 	h, _ := newTestHandler(t)
 
-	if rec := doJSON(t, h, http.MethodPut, "/api/tasks", taskBody("t1", "撰写财报摘要", "pending", `["覆盖收入利润现金流"]`)); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPut, "/tasks", taskBody("t1", "撰写财报摘要", "pending", `["覆盖收入利润现金流"]`)); rec.Code != http.StatusOK {
 		t.Fatalf("PUT 新增 want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 
 	// 同 slug 覆盖：status 改为 reviewing
-	if rec := doJSON(t, h, http.MethodPut, "/api/tasks", taskBody("t1", "撰写财报摘要", "reviewing", `["覆盖收入利润现金流"]`)); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPut, "/tasks", taskBody("t1", "撰写财报摘要", "reviewing", `["覆盖收入利润现金流"]`)); rec.Code != http.StatusOK {
 		t.Fatalf("PUT 覆盖 want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 
-	got := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/api/tasks", ""))
+	got := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/tasks", ""))
 	if len(got) != 1 {
 		t.Fatalf("同 slug 覆盖后应只有 1 条，got %d", len(got))
 	}
@@ -117,7 +117,7 @@ func TestTaskUpsertAndOverwrite(t *testing.T) {
 func TestTaskPublishWithoutCriteriaRejected(t *testing.T) {
 	// 失败路径：验收准则兜底——说不清验收不能发布（进入 reviewing / published）。
 	h, _ := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodPut, "/api/tasks", taskBody("t1", "说不清的任务", "reviewing", `[]`))
+	rec := doJSON(t, h, http.MethodPut, "/tasks", taskBody("t1", "说不清的任务", "reviewing", `[]`))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
@@ -125,7 +125,7 @@ func TestTaskPublishWithoutCriteriaRejected(t *testing.T) {
 
 func TestTaskMissingSlugRejected(t *testing.T) {
 	h, _ := newTestHandler(t)
-	rec := doJSON(t, h, http.MethodPut, "/api/tasks", `{"title":"no slug"}`)
+	rec := doJSON(t, h, http.MethodPut, "/tasks", `{"title":"no slug"}`)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
@@ -139,7 +139,7 @@ func TestTaskUpsertPreservesOtherResources(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	rec := doJSON(t, h, http.MethodPut, "/api/tasks", taskBody("t2", "B", "pending", `[]`))
+	rec := doJSON(t, h, http.MethodPut, "/tasks", taskBody("t2", "B", "pending", `[]`))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d", rec.Code)
 	}
@@ -169,12 +169,12 @@ func TestTaskStateMachineFlow(t *testing.T) {
 		body   string
 		want   Status
 	}{
-		{http.MethodPut, "/api/tasks", taskBody("t1", "渠道推广任务", "pending", `["推广数据完整"]`), StatusPending},
-		{http.MethodPut, "/api/tasks", taskBody("t1", "渠道推广任务", "reviewing", `["推广数据完整"]`), StatusReviewing},
-		{http.MethodPut, "/api/tasks", taskBody("t1", "渠道推广任务", "published", `["推广数据完整"]`), StatusPublished},
-		{http.MethodPost, "/api/tasks/t1/claim", `{"partner_id":"p1"}`, StatusAccepted},
-		{http.MethodPost, "/api/tasks/t1/deliver", ``, StatusReviewing},
-		{http.MethodPut, "/api/tasks", taskBody("t1", "渠道推广任务", "done", `["推广数据完整"]`), StatusDone},
+		{http.MethodPut, "/tasks", taskBody("t1", "渠道推广任务", "pending", `["推广数据完整"]`), StatusPending},
+		{http.MethodPut, "/tasks", taskBody("t1", "渠道推广任务", "reviewing", `["推广数据完整"]`), StatusReviewing},
+		{http.MethodPut, "/tasks", taskBody("t1", "渠道推广任务", "published", `["推广数据完整"]`), StatusPublished},
+		{http.MethodPost, "/tasks/t1/claim", `{"partner_id":"p1"}`, StatusAccepted},
+		{http.MethodPost, "/tasks/t1/deliver", ``, StatusReviewing},
+		{http.MethodPut, "/tasks", taskBody("t1", "渠道推广任务", "done", `["推广数据完整"]`), StatusDone},
 	}
 	for _, s := range steps {
 		rec := doJSON(t, h, s.method, s.path, s.body)
@@ -190,7 +190,7 @@ func TestTaskStateMachineFlow(t *testing.T) {
 		}
 	}
 
-	list := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/api/tasks", ""))
+	list := decodeList[Task](t, doJSON(t, h, http.MethodGet, "/tasks", ""))
 	if len(list) != 1 || list[0].Status != StatusDone {
 		t.Fatalf("最终状态 want done, got %+v", list)
 	}
@@ -203,7 +203,7 @@ func TestTaskClaimWriteBack(t *testing.T) {
 	putOK(t, h, taskBody("t2", "B", "reviewing", `["达标"]`))
 
 	// 成功：published→accepted，partner_id 落库。
-	rec := doJSON(t, h, http.MethodPost, "/api/tasks/t1/claim", `{"partner_id":"p1"}`)
+	rec := doJSON(t, h, http.MethodPost, "/tasks/t1/claim", `{"partner_id":"p1"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("claim 成功 want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
@@ -216,15 +216,15 @@ func TestTaskClaimWriteBack(t *testing.T) {
 	}
 
 	// 未知任务 → 404。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/nope/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusNotFound {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/nope/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusNotFound {
 		t.Fatalf("未知任务 want 404, got %d", rec.Code)
 	}
 	// 状态非法（reviewing 不可认领）→ 400。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/t2/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusBadRequest {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/t2/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("非 published 认领 want 400, got %d", rec.Code)
 	}
 	// 缺 partner_id → 400。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/t1/claim", `{}`); rec.Code != http.StatusBadRequest {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/t1/claim", `{}`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("缺 partner_id want 400, got %d", rec.Code)
 	}
 }
@@ -235,12 +235,12 @@ func TestTaskDeliverWriteBack(t *testing.T) {
 	putOK(t, h, taskBody("t1", "A", "published", `["达标"]`))
 	putOK(t, h, taskBody("t2", "B", "reviewing", `["达标"]`))
 	// 认领 t1 → accepted。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/t1/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/t1/claim", `{"partner_id":"p1"}`); rec.Code != http.StatusOK {
 		t.Fatalf("预置认领 want 200, got %d", rec.Code)
 	}
 
 	// 成功：accepted→reviewing。
-	rec := doJSON(t, h, http.MethodPost, "/api/tasks/t1/deliver", "")
+	rec := doJSON(t, h, http.MethodPost, "/tasks/t1/deliver", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("deliver 成功 want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
@@ -253,18 +253,18 @@ func TestTaskDeliverWriteBack(t *testing.T) {
 	}
 
 	// 未知任务 → 404。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/nope/deliver", ""); rec.Code != http.StatusNotFound {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/nope/deliver", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("未知任务 want 404, got %d", rec.Code)
 	}
 	// 状态非法（reviewing 不可交付）→ 400。
-	if rec := doJSON(t, h, http.MethodPost, "/api/tasks/t2/deliver", ""); rec.Code != http.StatusBadRequest {
+	if rec := doJSON(t, h, http.MethodPost, "/tasks/t2/deliver", ""); rec.Code != http.StatusBadRequest {
 		t.Fatalf("非 accepted 交付 want 400, got %d", rec.Code)
 	}
 }
 
 func putOK(t *testing.T, h http.Handler, body string) {
 	t.Helper()
-	if rec := doJSON(t, h, http.MethodPut, "/api/tasks", body); rec.Code != http.StatusOK {
+	if rec := doJSON(t, h, http.MethodPut, "/tasks", body); rec.Code != http.StatusOK {
 		t.Fatalf("PUT want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 }

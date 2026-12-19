@@ -365,8 +365,8 @@ fn tasks_list(api: &Api, status: Option<&str>) {
         check_status(s).unwrap_or_else(|e| exit_err(&e));
     }
     let path = match status {
-        Some(s) => format!("/api/tasks?status={s}"),
-        None => "/api/tasks".to_string(),
+        Some(s) => format!("/tasks?status={s}"),
+        None => "/tasks".to_string(),
     };
     println!("── 任务清单 ──  {}", api.url(&path));
     let tasks = expect_array(api.get(&path), "任务列表");
@@ -412,13 +412,13 @@ fn tasks_publish(api: &Api, file: &str) {
         let slug = task_str(&task, "slug").to_string();
         let title = task_str(&task, "title").to_string();
         task["status"] = json!("published");
-        api.put("/api/tasks", &task);
+        api.put("/tasks", &task);
         println!("✓ 已上架：{slug} → published（{title}）");
     }
 }
 
 fn tasks_offline(api: &Api, slug: &str) {
-    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let tasks = expect_array(api.get("/tasks"), "任务列表");
     let mut task = tasks
         .into_iter()
         .find(|t| task_str(t, "slug") == slug)
@@ -432,14 +432,14 @@ fn tasks_offline(api: &Api, slug: &str) {
     }
     let title = task_str(&task, "title").to_string();
     task["status"] = json!("pending");
-    api.put("/api/tasks", &task);
+    api.put("/tasks", &task);
     println!("✓ 已下线：{slug} → pending（{title}）");
 }
 
 fn tasks_review(api: &Api, slug: &str, action: &str) {
     check_review_action(action).unwrap_or_else(|e| exit_err(&e));
 
-    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let tasks = expect_array(api.get("/tasks"), "任务列表");
     let mut task = tasks
         .into_iter()
         .find(|t| task_str(t, "slug") == slug)
@@ -469,12 +469,12 @@ fn tasks_review(api: &Api, slug: &str, action: &str) {
         }
         _ => unreachable!(),
     }
-    api.put("/api/tasks", &task);
+    api.put("/tasks", &task);
 }
 
 fn partners_list(api: &Api) {
-    println!("── 执行方清单 ──  {}", api.url("/api/partners"));
-    let partners: Vec<Partner> = serde_json::from_value(api.get("/api/partners"))
+    println!("── 执行方清单 ──  {}", api.url("/partners"));
+    let partners: Vec<Partner> = serde_json::from_value(api.get("/partners"))
         .unwrap_or_else(|e| exit_err(&format!("解析执行方列表失败: {e}")));
     if partners.is_empty() {
         println!("  （暂无执行方）");
@@ -492,7 +492,7 @@ fn partners_list(api: &Api) {
 }
 
 fn partners_certify(api: &Api, id: &str) {
-    let partners = expect_array(api.get("/api/partners"), "执行方列表");
+    let partners = expect_array(api.get("/partners"), "执行方列表");
     let mut partner = partners
         .into_iter()
         .find(|p| p.get("id").and_then(Value::as_str) == Some(id))
@@ -513,13 +513,13 @@ fn partners_certify(api: &Api, id: &str) {
     }
 
     partner["certified"] = json!(true);
-    api.put("/api/partners", &partner);
+    api.put("/partners", &partner);
     println!("✓ 已认证：{id} → {name}（已认证）");
 }
 
 fn settlements_list(api: &Api) {
-    println!("── 结算清单 ──  {}", api.url("/api/settlements"));
-    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/api/settlements"))
+    println!("── 结算清单 ──  {}", api.url("/settlements"));
+    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/settlements"))
         .unwrap_or_else(|e| exit_err(&format!("解析结算列表失败: {e}")));
     if settlements.is_empty() {
         println!("  （暂无结算记录）");
@@ -538,7 +538,7 @@ fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
         exit_err(&format!("金额必须为正数（收到 {amount}）"));
     }
 
-    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let tasks = expect_array(api.get("/tasks"), "任务列表");
     let task = tasks
         .iter()
         .find(|t| task_str(t, "slug") == task_id)
@@ -550,7 +550,7 @@ fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
         ));
     }
 
-    let partners = expect_array(api.get("/api/partners"), "执行方列表");
+    let partners = expect_array(api.get("/partners"), "执行方列表");
     if !partners
         .iter()
         .any(|p| p.get("id").and_then(Value::as_str) == Some(partner_id))
@@ -558,7 +558,7 @@ fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
         exit_err(&format!("执行方不存在: {partner_id}"));
     }
 
-    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/api/settlements"))
+    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/settlements"))
         .unwrap_or_else(|e| exit_err(&format!("解析结算列表失败: {e}")));
     if settlements.iter().any(|s| s.task_id == task_id) {
         exit_err(&format!("任务 {task_id} 已结算过，不能重复结算"));
@@ -574,7 +574,7 @@ fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
         "amount": amount,
         "settled_at": settled_at,
     });
-    api.post("/api/settlements", &body);
+    api.post("/settlements", &body);
     println!(
         "✓ 已记录结算：{id} → 任务 {task_id} / 执行方 {partner_id} / {amount:.2} 元 @ {settled_at}"
     );

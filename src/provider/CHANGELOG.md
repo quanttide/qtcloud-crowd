@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-alpha.6] - 2026-12-19
+
+### Fixed（破坏性，调用方同步切换）
+
+- 去掉 provider 路由的 `/api` 前缀：任务 `/tasks`（含 `/{slug}/claim`、`/{slug}/deliver`）、执行方 `/partners`、结算 `/settlements`
+- API 网关对外路径同步为 `/qtcloud-crowd/tasks`、`/qtcloud-crowd/partners`、`/qtcloud-crowd/settlements`；既有 API 由 `ModifyApi` 更新，新增 `PUT /qtcloud-crowd/partners`
+- qtclass-provider 与 qtcloud-crowd cli 同步切换到无 `/api` 路径
+
 ## [0.1.0-alpha.5] - 2026-12-19
 
 ### Changed（破坏性，众包尚未投入实际使用）

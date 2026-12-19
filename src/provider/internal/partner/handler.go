@@ -8,8 +8,8 @@ import (
 
 // Handler 暴露执行方 REST API：
 //
-//	GET /api/partners  执行方名单
-//	PUT /api/partners  保存单个执行方（含认证动作：certified=true）
+//	GET /partners  执行方名单
+//	PUT /partners  保存单个执行方（含认证动作：certified=true）
 type Handler struct {
 	repo *Repository
 }

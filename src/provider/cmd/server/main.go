@@ -51,7 +51,7 @@ func newStore(storeType string) store.Store {
 }
 
 // newMux 组装路由：人（执行方）/财（结算）/事（任务）三组 REST API。
-// 任务注册在 /api/tasks 与 /api/tasks/（写回 API 走子路径 /claim、/deliver）。
+// 任务注册在 /tasks 与 /tasks/（写回 API 走子路径 /claim、/deliver）。
 func newMux(st store.Store, dataKey string) http.Handler {
 	mux := http.NewServeMux()
 	// 存活检查：免鉴权，FC 与 k8s 探活打这个路径
@@ -61,10 +61,10 @@ func newMux(st store.Store, dataKey string) http.Handler {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	tasks := task.NewHandler(task.NewRepository(st, dataKey))
-	mux.Handle("/api/tasks", tasks)
-	mux.Handle("/api/tasks/", tasks)
-	mux.Handle("/api/partners", partner.NewHandler(partner.NewRepository(st, dataKey)))
-	mux.Handle("/api/settlements", settlement.NewHandler(settlement.NewRepository(st, dataKey)))
+	mux.Handle("/tasks", tasks)
+	mux.Handle("/tasks/", tasks)
+	mux.Handle("/partners", partner.NewHandler(partner.NewRepository(st, dataKey)))
+	mux.Handle("/settlements", settlement.NewHandler(settlement.NewRepository(st, dataKey)))
 	return mux
 }
 

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-19
+
+### Fixed
+
+- 适配 provider 路由去掉 `/api` 前缀：CLI 改调 `/tasks` / `/partners` / `/settlements`
+
 ## [0.1.0-alpha.2] - 2026-12-19
 
 ### Changed

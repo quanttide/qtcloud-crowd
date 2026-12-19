@@ -8,7 +8,7 @@ import "strings"
 
 // Status 是任务状态（pending → reviewing → published → done）。
 //
-// 审核通过 = published（上架查询：前台经 GET /api/tasks?status=published 拉取）；
+// 审核通过 = published（上架查询：前台经 GET /tasks?status=published 拉取）；
 // 认领写回 published → accepted，交付写回 accepted → reviewing（待验收）。
 type Status string
 
