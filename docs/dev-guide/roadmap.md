@@ -10,9 +10,10 @@ qtclass 已在线上生产，众包云尚未投入实际使用；任务契约以
 - [x] studio / cli：任务模型对齐 `slug + detail`
 - [x] 生产数据迁移（2026-12-19）：课堂线上 10 本任务书已写入 OSS 后台桶 `qtcloud-crowd-provider/data/crowd.json`（旧数据备份于 `_backup/2026-12-19/`）
 - [x] 众包 provider 部署 alpha.5 并在生产验证 `GET /api/tasks?status=published`（返回 10 本 published 任务书）
+- [x] cli 云端化（2026-12-19）：移除本地数据文件，全部命令走 provider HTTP API；新增 `tasks publish` / `tasks offline`；默认生产 API
 - [ ] 认领/交付写回与课堂实践验收打通（与 qtclass-provider 0.5.0 一并规划）
 
 ## 待办
 
 - [ ] studio 打 tag 并发布
-- [ ] cli 打 tag 并发布
+- [x] cli 打 tag 并发布（`cli/v0.1.0-alpha.2`）

@@ -1,25 +1,27 @@
 use clap::{Parser, Subcommand};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 // ─── CLI ───
 
-/// 量潮众包管理云 CLI —— 管理方工具（任务审核 / 执行方认证 / 结算记录）
+/// 量潮众包管理云 CLI —— 管理方工具（任务 / 执行方 / 结算）
 ///
-/// 读写本地数据文件（默认 data/crowd.json，QTCLOUD_CROWD_DATA 可覆盖；
-/// 文件不存在时自动初始化为空结构 {tasks,partners,settlements}）。
+/// 所有命令都经 qtcloud-crowd provider HTTP API 执行，不读写本地数据文件。
+/// 默认连接生产 API（https://api.quanttide.com/qtcloud-crowd），可用 --api-base
+/// 或环境变量 QTCLOUD_CROWD_API_BASE 覆盖（本地开发指向 http://localhost:8080）。
 #[derive(Parser)]
 #[command(
     name = "qtcloud-crowd",
     version,
-    about = "量潮众包管理云 CLI：管理方工具（任务审核/执行方认证/结算记录）"
+    about = "量潮众包管理云 CLI：管理方工具（任务/执行方/结算），经 provider API 操作云端"
 )]
 struct Cli {
-    /// 数据文件路径覆盖（默认 data/crowd.json；未设时读环境变量 QTCLOUD_CROWD_DATA）
+    /// provider API 基址（默认生产；也可用 QTCLOUD_CROWD_API_BASE）
     #[arg(long, global = true)]
-    data: Option<String>,
+    api_base: Option<String>,
 
     #[command(subcommand)]
     command: Command,
@@ -27,7 +29,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// 任务管理（事：任务审核）
+    /// 任务管理（事）
     Tasks {
         #[command(subcommand)]
         command: TasksCommand,
@@ -52,7 +54,18 @@ enum TasksCommand {
         #[arg(long)]
         status: Option<String>,
     },
-    /// 审核任务（approve=通过→done；reject=打回→pending；验收标准为空不能通过）
+    /// 上架任务书（published）；文件可为单个任务对象、任务数组或 {tasks:[...]}
+    Publish {
+        /// 任务书 JSON 文件路径
+        file: String,
+    },
+    /// 下线已上架任务（published → pending，保留数据）
+    #[command(alias = "unpublish")]
+    Offline {
+        /// 任务 slug
+        slug: String,
+    },
+    /// 验收审核（approve=通过→done；reject=打回→pending）
     Review {
         /// 任务 slug
         slug: String,
@@ -79,7 +92,7 @@ enum SettlementsCommand {
     List,
     /// 记一笔结算（任务必须已通过验收；同一任务只能结算一次）
     Add {
-        /// 任务 ID（必须已通过验收，即 status=done）
+        /// 任务 slug（必须已通过验收，即 status=done）
         task_id: String,
         /// 执行方 ID
         partner_id: String,
@@ -89,51 +102,21 @@ enum SettlementsCommand {
     },
 }
 
-// ─── 数据模型（对齐 src/studio/lib/models/） ───
+// ─── 模型 ───
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-struct TaskDetail {
-    #[serde(default)]
-    business: String,
-    #[serde(default)]
-    category: Option<String>,
-    #[serde(default)]
-    status: String,
-    #[serde(default)]
-    background: String,
-    #[serde(default)]
-    content: Vec<String>,
-    #[serde(default)]
-    inputs: Vec<String>,
-    #[serde(default)]
-    deliverable: String,
-    #[serde(default)]
-    acceptance: Vec<String>,
-    #[serde(default)]
-    notes: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct Task {
-    slug: String,
-    title: String,
-    #[serde(default)]
-    description: String,
-    #[serde(default)]
-    detail: TaskDetail,
-    status: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 执行方（只用于展示；认证走 JSON Value，保留服务端字段）。
+#[derive(Debug, Deserialize)]
 struct Partner {
     id: String,
     name: String,
-    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "type", default)]
     r#type: Option<String>,
+    #[serde(default)]
     certified: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 结算记录（服务端返回形状）。
+#[derive(Debug, Deserialize)]
 struct Settlement {
     id: String,
     task_id: String,
@@ -142,123 +125,28 @@ struct Settlement {
     settled_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct CrowdData {
-    tasks: Vec<Task>,
-    partners: Vec<Partner>,
-    settlements: Vec<Settlement>,
-}
+// ─── 常量与校验 ───
 
-impl CrowdData {
-    fn empty() -> Self {
-        Self {
-            tasks: Vec::new(),
-            partners: Vec::new(),
-            settlements: Vec::new(),
-        }
-    }
-}
+const DEFAULT_API_BASE: &str = "https://api.quanttide.com/qtcloud-crowd";
 
-// 领域枚举取值（对齐 src/studio/lib/models/）
 const TASK_STATUSES: [&str; 5] = ["pending", "reviewing", "published", "accepted", "done"];
 const REVIEW_ACTIONS: [&str; 2] = ["approve", "reject"];
+
+/// qtclass 任务书 detail 必需字段（课堂侧按白名单校验，缺一个整份任务列表会被拒）。
+const DETAIL_KEYS: [&str; 8] = [
+    "business",
+    "status",
+    "background",
+    "content",
+    "inputs",
+    "deliverable",
+    "acceptance",
+    "notes",
+];
 
 fn exit_err(e: &str) -> ! {
     eprintln!("错误: {e}");
     std::process::exit(1);
-}
-
-// ─── 数据文件访问 ───
-
-/// 默认数据文件路径（相对当前工作目录）
-const DEFAULT_DATA: &str = "data/crowd.json";
-
-/// 解析数据文件路径：--data 参数 > 环境变量 QTCLOUD_CROWD_DATA > data/crowd.json
-fn resolve_data_path(cli_data: &Option<String>) -> PathBuf {
-    if let Some(d) = cli_data
-        && !d.trim().is_empty()
-    {
-        return PathBuf::from(d);
-    }
-    match std::env::var("QTCLOUD_CROWD_DATA") {
-        Ok(d) if !d.trim().is_empty() => PathBuf::from(d),
-        _ => PathBuf::from(DEFAULT_DATA),
-    }
-}
-
-/// 读取数据文件；文件不存在时初始化为空结构并落盘
-fn load_data(path: &Path) -> CrowdData {
-    let raw = match fs::read_to_string(path) {
-        Ok(raw) => raw,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let data = CrowdData::empty();
-            save_data(path, &data);
-            eprintln!("已初始化数据文件: {}", path.display());
-            return data;
-        }
-        Err(e) => exit_err(&format!("读取数据文件 {} 失败: {e}", path.display())),
-    };
-    if raw.trim().is_empty() {
-        return CrowdData::empty();
-    }
-    serde_json::from_str(&raw)
-        .unwrap_or_else(|e| exit_err(&format!("解析数据文件 {} 失败: {e}", path.display())))
-}
-
-/// 原子写入数据文件（先写临时文件再 rename），2 空格缩进、空值省略
-fn save_data(path: &Path, data: &CrowdData) {
-    let mut json = serde_json::to_string_pretty(data)
-        .unwrap_or_else(|e| exit_err(&format!("序列化数据失败: {e}")));
-    json.push('\n');
-    if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent)
-            .unwrap_or_else(|e| exit_err(&format!("创建目录 {} 失败: {e}", parent.display())));
-    }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, json).unwrap_or_else(|e| exit_err(&format!("写入临时文件失败: {e}")));
-    fs::rename(&tmp, path)
-        .unwrap_or_else(|e| exit_err(&format!("写入数据文件 {} 失败: {e}", path.display())));
-}
-
-// ─── 工具函数 ───
-
-/// 生成 ID：`{prefix}-{unix秒}`，冲突则自增（对齐 qtcloud-execute 风格）
-fn gen_id(prefix: &str, existing: &[String]) -> String {
-    let base = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    for i in 0..10000u64 {
-        let id = format!("{prefix}-{}", base + i);
-        if !existing.contains(&id) {
-            return id;
-        }
-    }
-    format!("{prefix}-{base}")
-}
-
-/// 当前时间 ISO 8601 UTC（无 chrono 依赖，Howard Hinnant 算法）
-fn iso8601_now() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    let days = secs / 86400;
-    let rem = secs % 86400;
-    let (h, mi, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
-    let z = days as i64 + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    format!("{year:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z")
 }
 
 fn check_status(status: &str) -> Result<(), String> {
@@ -283,81 +171,316 @@ fn check_review_action(action: &str) -> Result<(), String> {
     }
 }
 
+/// 解析 API 基址：--api-base > QTCLOUD_CROWD_API_BASE > 生产默认值。
+fn resolve_api_base(cli_api_base: &Option<String>) -> String {
+    let raw = cli_api_base
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            std::env::var("QTCLOUD_CROWD_API_BASE")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        })
+        .unwrap_or_else(|| DEFAULT_API_BASE.to_string());
+    raw.trim_end_matches('/').to_string()
+}
+
+fn task_str<'a>(task: &'a Value, key: &str) -> &'a str {
+    task.get(key).and_then(Value::as_str).unwrap_or("")
+}
+
+fn has_acceptance(task: &Value) -> bool {
+    task.get("detail")
+        .and_then(|d| d.get("acceptance"))
+        .and_then(Value::as_array)
+        .map(|lines| {
+            lines
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|line| !line.trim().is_empty())
+        })
+        .unwrap_or(false)
+}
+
+fn acceptance_lines(task: &Value) -> Vec<String> {
+    task.get("detail")
+        .and_then(|d| d.get("acceptance"))
+        .and_then(Value::as_array)
+        .map(|lines| {
+            lines
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 校验任务书是否满足 qtclass 任务书契形。
+/// 一条不合格任务会让 qtclass-provider 拒绝整份列表，所以上架前必须拦住。
+fn validate_task(task: &Value) -> Result<(), String> {
+    let obj = task
+        .as_object()
+        .ok_or_else(|| "任务必须是 JSON 对象".to_string())?;
+
+    let slug = obj.get("slug").and_then(Value::as_str).unwrap_or("");
+    if slug.trim().is_empty() {
+        return Err("任务缺 slug".to_string());
+    }
+    if obj
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .is_empty()
+    {
+        return Err(format!("任务 {slug} 缺 title"));
+    }
+
+    let detail = obj
+        .get("detail")
+        .and_then(Value::as_object)
+        .ok_or_else(|| format!("任务 {slug} 缺 detail"))?;
+
+    for key in DETAIL_KEYS {
+        if !detail.contains_key(key) {
+            return Err(format!("任务 {slug} detail 缺 {key}"));
+        }
+    }
+    for key in ["business", "status", "background", "deliverable"] {
+        if detail
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .is_empty()
+        {
+            return Err(format!("任务 {slug} detail.{key} 不能为空"));
+        }
+    }
+    for key in ["content", "inputs", "acceptance", "notes"] {
+        let lines = detail
+            .get(key)
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("任务 {slug} detail.{key} 必须是字符串数组"))?;
+        if lines.iter().any(|line| !line.is_string()) {
+            return Err(format!("任务 {slug} detail.{key} 必须是字符串数组"));
+        }
+    }
+    if !has_acceptance(task) {
+        return Err(format!(
+            "任务 {slug} 验收标准为空，不能上架——说不清验收 = 不发单"
+        ));
+    }
+    Ok(())
+}
+
+/// 解析任务书文件：单个对象、对象数组，或 {tasks:[...]} 包装。
+fn task_entries(parsed: Value) -> Vec<Value> {
+    match parsed {
+        Value::Array(items) => items,
+        Value::Object(mut obj) => match obj.remove("tasks") {
+            Some(Value::Array(items)) => items,
+            _ => vec![Value::Object(obj)],
+        },
+        _ => exit_err("任务书必须是 JSON 对象或数组"),
+    }
+}
+
+fn expect_array(value: Value, context: &str) -> Vec<Value> {
+    match value {
+        Value::Array(items) => items,
+        Value::Null => Vec::new(),
+        _ => exit_err(&format!("{context}: 期望 JSON 数组")),
+    }
+}
+
+// ─── HTTP 访问 ───
+
+struct Api {
+    base: String,
+    agent: ureq::Agent,
+}
+
+impl Api {
+    fn new(base: String) -> Self {
+        let agent = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(15))
+            .build();
+        Self { base, agent }
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!("{}{}", self.base, path)
+    }
+
+    fn get(&self, path: &str) -> Value {
+        let result = self.agent.get(&self.url(path)).call();
+        handle_response(result, &format!("GET {path}"))
+    }
+
+    fn put(&self, path: &str, body: &Value) -> Value {
+        let result = self
+            .agent
+            .put(&self.url(path))
+            .set("Content-Type", "application/json")
+            .send_string(&body.to_string());
+        handle_response(result, &format!("PUT {path}"))
+    }
+
+    fn post(&self, path: &str, body: &Value) -> Value {
+        let result = self
+            .agent
+            .post(&self.url(path))
+            .set("Content-Type", "application/json")
+            .send_string(&body.to_string());
+        handle_response(result, &format!("POST {path}"))
+    }
+}
+
+fn handle_response(result: Result<ureq::Response, ureq::Error>, context: &str) -> Value {
+    match result {
+        Ok(resp) => {
+            let text = resp.into_string().unwrap_or_default();
+            if text.trim().is_empty() {
+                Value::Null
+            } else {
+                serde_json::from_str(&text).unwrap_or_else(|e| {
+                    exit_err(&format!("{context}: 响应不是合法 JSON: {e}；原文: {text}"))
+                })
+            }
+        }
+        Err(ureq::Error::Status(code, resp)) => {
+            let body = resp.into_string().unwrap_or_default();
+            exit_err(&format!("{context}: HTTP {code} {body}"))
+        }
+        Err(e) => exit_err(&format!("{context}: {e}")),
+    }
+}
+
 // ─── 子命令实现 ───
 
-/// tasks list：列出任务（id/title/status；可 --status 过滤）
-fn tasks_list(data: &CrowdData, status: Option<&str>, path: &Path) {
-    if let Some(s) = status
-        && let Err(e) = check_status(s)
-    {
-        exit_err(&e);
+fn tasks_list(api: &Api, status: Option<&str>) {
+    if let Some(s) = status {
+        check_status(s).unwrap_or_else(|e| exit_err(&e));
     }
-    println!("── 任务清单 ──  {}", path.display());
-    let filtered: Vec<&Task> = data
-        .tasks
-        .iter()
-        .filter(|t| status.map(|s| t.status == s).unwrap_or(true))
-        .collect();
-    if filtered.is_empty() {
+    let path = match status {
+        Some(s) => format!("/api/tasks?status={s}"),
+        None => "/api/tasks".to_string(),
+    };
+    println!("── 任务清单 ──  {}", api.url(&path));
+    let tasks = expect_array(api.get(&path), "任务列表");
+    if tasks.is_empty() {
         println!("  （暂无任务）");
         return;
     }
-    for t in &filtered {
-        println!("  {:<18} {:<10} {}", t.slug, t.status, t.title);
-        if !t.detail.acceptance.is_empty() {
-            println!("      验收标准: {}", t.detail.acceptance.join("；"));
+    for t in &tasks {
+        println!(
+            "  {:<18} {:<10} {}",
+            task_str(t, "slug"),
+            task_str(t, "status"),
+            task_str(t, "title")
+        );
+        let lines = acceptance_lines(t);
+        if !lines.is_empty() {
+            println!("      验收标准: {}", lines.join("；"));
         }
     }
 }
 
-/// tasks review：审核任务（approve=通过→done；reject=打回→pending）
-fn tasks_review(data: &mut CrowdData, slug: &str, action: &str, path: &Path) {
-    if let Err(e) = check_review_action(action) {
-        exit_err(&e);
+/// 上架任务书：先整批校验，再逐条 PUT，避免校验失败留下半批。
+fn tasks_publish(api: &Api, file: &str) {
+    let raw = fs::read_to_string(file)
+        .unwrap_or_else(|e| exit_err(&format!("读取任务书 {file} 失败: {e}")));
+    let parsed: Value = serde_json::from_str(&raw)
+        .unwrap_or_else(|e| exit_err(&format!("解析任务书 {file} 失败: {e}")));
+    let tasks = task_entries(parsed);
+    if tasks.is_empty() {
+        exit_err("任务书为空，没有可上架任务");
     }
-    let task = data
-        .tasks
-        .iter_mut()
-        .find(|t| t.slug == slug)
+
+    let mut seen = HashSet::new();
+    for task in &tasks {
+        validate_task(task).unwrap_or_else(|e| exit_err(&format!("任务书校验失败: {e}")));
+        let slug = task_str(task, "slug");
+        if !seen.insert(slug.to_string()) {
+            exit_err(&format!("任务书内 slug 重复: {slug}"));
+        }
+    }
+
+    for mut task in tasks {
+        let slug = task_str(&task, "slug").to_string();
+        let title = task_str(&task, "title").to_string();
+        task["status"] = json!("published");
+        api.put("/api/tasks", &task);
+        println!("✓ 已上架：{slug} → published（{title}）");
+    }
+}
+
+fn tasks_offline(api: &Api, slug: &str) {
+    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let mut task = tasks
+        .into_iter()
+        .find(|t| task_str(t, "slug") == slug)
         .unwrap_or_else(|| exit_err(&format!("任务不存在: {slug}")));
+
+    let status = task_str(&task, "status").to_string();
+    if status != "published" {
+        exit_err(&format!(
+            "任务 {slug} 当前状态为 {status}，只有 published 可以下线"
+        ));
+    }
+    let title = task_str(&task, "title").to_string();
+    task["status"] = json!("pending");
+    api.put("/api/tasks", &task);
+    println!("✓ 已下线：{slug} → pending（{title}）");
+}
+
+fn tasks_review(api: &Api, slug: &str, action: &str) {
+    check_review_action(action).unwrap_or_else(|e| exit_err(&e));
+
+    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let mut task = tasks
+        .into_iter()
+        .find(|t| task_str(t, "slug") == slug)
+        .unwrap_or_else(|| exit_err(&format!("任务不存在: {slug}")));
+
+    let status = task_str(&task, "status").to_string();
+    let title = task_str(&task, "title").to_string();
     match action {
         "approve" => {
-            if task.status == "done" {
+            if status == "done" {
                 exit_err(&format!("任务 {slug} 已完成，无需重复审核"));
             }
-            if !task
-                .detail
-                .acceptance
-                .iter()
-                .any(|line| !line.trim().is_empty())
-            {
+            if !has_acceptance(&task) {
                 exit_err(&format!(
-                    "任务 {slug} 验收标准为空，不能通过——说不清验收 = 不发单（模型层校验）"
+                    "任务 {slug} 验收标准为空，不能通过——说不清验收 = 不发单"
                 ));
             }
-            task.status = "done".to_string();
-            println!("✓ 已通过验收：{slug} → done（{}）", task.title);
+            task["status"] = json!("done");
+            println!("✓ 已通过验收：{slug} → done（{title}）");
         }
         "reject" => {
-            if task.status == "done" {
+            if status == "done" {
                 exit_err(&format!("任务 {slug} 已完成，不能打回"));
             }
-            task.status = "pending".to_string();
+            task["status"] = json!("pending");
             println!("✓ 已打回：{slug} → pending（待补充/修改）");
         }
         _ => unreachable!(),
     }
-    save_data(path, data);
+    api.put("/api/tasks", &task);
 }
 
-/// partners list：列出执行方（id/name/type/certified）
-fn partners_list(data: &CrowdData, path: &Path) {
-    println!("── 执行方清单 ──  {}", path.display());
-    if data.partners.is_empty() {
+fn partners_list(api: &Api) {
+    println!("── 执行方清单 ──  {}", api.url("/api/partners"));
+    let partners: Vec<Partner> = serde_json::from_value(api.get("/api/partners"))
+        .unwrap_or_else(|e| exit_err(&format!("解析执行方列表失败: {e}")));
+    if partners.is_empty() {
         println!("  （暂无执行方）");
         return;
     }
-    for p in &data.partners {
+    for p in &partners {
         let t = p.r#type.as_deref().unwrap_or("-");
         let cert = if p.certified {
             "已认证"
@@ -368,30 +491,41 @@ fn partners_list(data: &CrowdData, path: &Path) {
     }
 }
 
-/// partners certify：认证执行方（待认证 → 已认证）
-fn partners_certify(data: &mut CrowdData, id: &str, path: &Path) {
-    let partner = data
-        .partners
-        .iter_mut()
-        .find(|p| p.id == id)
+fn partners_certify(api: &Api, id: &str) {
+    let partners = expect_array(api.get("/api/partners"), "执行方列表");
+    let mut partner = partners
+        .into_iter()
+        .find(|p| p.get("id").and_then(Value::as_str) == Some(id))
         .unwrap_or_else(|| exit_err(&format!("执行方不存在: {id}")));
-    if partner.certified {
+
+    let name = partner
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if partner
+        .get("certified")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
         println!("（执行方 {id} 已是已认证状态）");
-    } else {
-        partner.certified = true;
-        println!("✓ 已认证：{id} → {}（已认证）", partner.name);
+        return;
     }
-    save_data(path, data);
+
+    partner["certified"] = json!(true);
+    api.put("/api/partners", &partner);
+    println!("✓ 已认证：{id} → {name}（已认证）");
 }
 
-/// settlements list：列出结算记录（id/task_id/partner_id/amount/settled_at）
-fn settlements_list(data: &CrowdData, path: &Path) {
-    println!("── 结算清单 ──  {}", path.display());
-    if data.settlements.is_empty() {
+fn settlements_list(api: &Api) {
+    println!("── 结算清单 ──  {}", api.url("/api/settlements"));
+    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/api/settlements"))
+        .unwrap_or_else(|e| exit_err(&format!("解析结算列表失败: {e}")));
+    if settlements.is_empty() {
         println!("  （暂无结算记录）");
         return;
     }
-    for s in &data.settlements {
+    for s in &settlements {
         println!(
             "  {:<16} {:<18} {:<18} {:>10.2}  {}",
             s.id, s.task_id, s.partner_id, s.amount, s.settled_at
@@ -399,88 +533,114 @@ fn settlements_list(data: &CrowdData, path: &Path) {
     }
 }
 
-/// settlements add：记一笔结算（任务必须已通过验收；同一任务只结算一次）
-fn settlements_add(
-    data: &mut CrowdData,
-    task_id: &str,
-    partner_id: &str,
-    amount: f64,
-    path: &Path,
-) {
-    let task = data
-        .tasks
-        .iter()
-        .find(|t| t.slug == task_id)
-        .unwrap_or_else(|| exit_err(&format!("任务不存在: {task_id}")));
-    if task.status != "done" {
-        exit_err(&format!(
-            "任务 {task_id} 未通过验收（status={}），不能结算——验收通过后才能记一笔",
-            task.status
-        ));
-    }
-    if data.settlements.iter().any(|s| s.task_id == task_id) {
-        exit_err(&format!("任务 {task_id} 已结算过，不能重复结算"));
-    }
-    if data.partners.iter().find(|p| p.id == partner_id).is_none() {
-        exit_err(&format!("执行方不存在: {partner_id}"));
-    }
+fn settlements_add(api: &Api, task_id: &str, partner_id: &str, amount: f64) {
     if amount <= 0.0 {
         exit_err(&format!("金额必须为正数（收到 {amount}）"));
     }
-    let existing_ids: Vec<String> = data.settlements.iter().map(|s| s.id.clone()).collect();
+
+    let tasks = expect_array(api.get("/api/tasks"), "任务列表");
+    let task = tasks
+        .iter()
+        .find(|t| task_str(t, "slug") == task_id)
+        .unwrap_or_else(|| exit_err(&format!("任务不存在: {task_id}")));
+    let status = task_str(task, "status");
+    if status != "done" {
+        exit_err(&format!(
+            "任务 {task_id} 未通过验收（status={status}），不能结算——验收通过后才能记一笔"
+        ));
+    }
+
+    let partners = expect_array(api.get("/api/partners"), "执行方列表");
+    if !partners
+        .iter()
+        .any(|p| p.get("id").and_then(Value::as_str) == Some(partner_id))
+    {
+        exit_err(&format!("执行方不存在: {partner_id}"));
+    }
+
+    let settlements: Vec<Settlement> = serde_json::from_value(api.get("/api/settlements"))
+        .unwrap_or_else(|e| exit_err(&format!("解析结算列表失败: {e}")));
+    if settlements.iter().any(|s| s.task_id == task_id) {
+        exit_err(&format!("任务 {task_id} 已结算过，不能重复结算"));
+    }
+
+    let existing_ids: Vec<String> = settlements.iter().map(|s| s.id.clone()).collect();
     let id = gen_id("stl", &existing_ids);
     let settled_at = iso8601_now();
-    data.settlements.push(Settlement {
-        id: id.clone(),
-        task_id: task_id.to_string(),
-        partner_id: partner_id.to_string(),
-        amount,
-        settled_at: settled_at.clone(),
+    let body = json!({
+        "id": id,
+        "task_id": task_id,
+        "partner_id": partner_id,
+        "amount": amount,
+        "settled_at": settled_at,
     });
+    api.post("/api/settlements", &body);
     println!(
         "✓ 已记录结算：{id} → 任务 {task_id} / 执行方 {partner_id} / {amount:.2} 元 @ {settled_at}"
     );
-    save_data(path, data);
+}
+
+// ─── 工具函数 ───
+
+/// 生成 ID：`{prefix}-{unix秒}`，冲突则自增。
+fn gen_id(prefix: &str, existing: &[String]) -> String {
+    let base = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    for i in 0..10000u64 {
+        let id = format!("{prefix}-{}", base + i);
+        if !existing.contains(&id) {
+            return id;
+        }
+    }
+    format!("{prefix}-{base}")
+}
+
+/// 当前时间 ISO 8601 UTC（无 chrono 依赖，Howard Hinnant 算法）。
+fn iso8601_now() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = secs / 86400;
+    let rem = secs % 86400;
+    let (h, mi, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
+    let z = days as i64 + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    format!("{year:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z")
 }
 
 fn main() {
     let cli = Cli::parse();
-    let path = resolve_data_path(&cli.data);
+    let api = Api::new(resolve_api_base(&cli.api_base));
 
     match &cli.command {
         Command::Tasks { command } => match command {
-            TasksCommand::List { status } => {
-                let data = load_data(&path);
-                tasks_list(&data, status.as_deref(), &path);
-            }
-            TasksCommand::Review { slug, action } => {
-                let mut data = load_data(&path);
-                tasks_review(&mut data, slug, action, &path);
-            }
+            TasksCommand::List { status } => tasks_list(&api, status.as_deref()),
+            TasksCommand::Publish { file } => tasks_publish(&api, file),
+            TasksCommand::Offline { slug } => tasks_offline(&api, slug),
+            TasksCommand::Review { slug, action } => tasks_review(&api, slug, action),
         },
         Command::Partners { command } => match command {
-            PartnersCommand::List => {
-                let data = load_data(&path);
-                partners_list(&data, &path);
-            }
-            PartnersCommand::Certify { id } => {
-                let mut data = load_data(&path);
-                partners_certify(&mut data, id, &path);
-            }
+            PartnersCommand::List => partners_list(&api),
+            PartnersCommand::Certify { id } => partners_certify(&api, id),
         },
         Command::Settlements { command } => match command {
-            SettlementsCommand::List => {
-                let data = load_data(&path);
-                settlements_list(&data, &path);
-            }
+            SettlementsCommand::List => settlements_list(&api),
             SettlementsCommand::Add {
                 task_id,
                 partner_id,
                 amount,
-            } => {
-                let mut data = load_data(&path);
-                settlements_add(&mut data, task_id, partner_id, *amount, &path);
-            }
+            } => settlements_add(&api, task_id, partner_id, *amount),
         },
     }
 }

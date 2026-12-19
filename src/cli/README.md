@@ -1,6 +1,8 @@
 # qtcloud-crowd CLI
 
-量潮众包管理云 CLI —— **管理方工具**（不是交易平台）：审核任务、管理执行方、记录结算。
+量潮众包管理云 CLI —— **管理方工具**（不是交易平台）：上架/下线任务、审核验收、管理执行方、记录结算。
+
+CLI 不读写本地数据文件：所有命令都经 **qtcloud-crowd provider HTTP API** 执行，以云端为准。
 
 ## 构建
 
@@ -9,40 +11,62 @@ cd src/cli
 cargo build --release
 ```
 
-## 数据文件
+## 连接
 
-- 默认路径：`data/crowd.json`（相对当前工作目录），可用环境变量 `QTCLOUD_CROWD_DATA` 或全局参数 `--data <path>` 覆盖；
-- 文件不存在时自动初始化：`{ "tasks": [], "partners": [], "settlements": [] }`；
-- 格式：2 空格缩进 JSON，空值字段省略，原子写入（临时文件 + rename）。
+- 默认：`https://api.quanttide.com/qtcloud-crowd`（生产 provider）
+- 覆盖：全局参数 `--api-base <url>` 或环境变量 `QTCLOUD_CROWD_API_BASE`
+- 本地开发：`--api-base http://localhost:8080`
+
+```bash
+qtcloud-crowd --api-base http://localhost:8080 tasks list
+```
 
 ## 用法
 
 ```bash
-# 事：任务审核
-qtcloud-crowd tasks list                     # 列出任务（--status pending/reviewing/published/accepted/done 过滤）
-qtcloud-crowd tasks review <slug> --action approve   # 通过验收 → done（验收标准为空不能通过）
-qtcloud-crowd tasks review <slug> --action reject    # 打回 → pending
+# 事：任务
+qtcloud-crowd tasks list                              # 列出全部任务
+qtcloud-crowd tasks list --status published           # 只看已上架
+qtcloud-crowd tasks publish tasks.json                # 上架任务书（文件可为单个任务、数组或 {tasks:[...]}）
+qtcloud-crowd tasks offline <slug>                    # 下线已上架任务（published → pending，保留数据）
+qtcloud-crowd tasks review <slug> --action approve    # 验收通过 → done
+qtcloud-crowd tasks review <slug> --action reject     # 打回 → pending
 
-# 人：执行方认证
-qtcloud-crowd partners list                   # 列出执行方（名单 + 认证状态）
-qtcloud-crowd partners certify <id>           # 认证 → 已认证
+# 人：执行方
+qtcloud-crowd partners list                           # 名单 + 认证状态
+qtcloud-crowd partners certify <id>                   # 认证 → 已认证
 
-# 财：结算记录
-qtcloud-crowd settlements list                # 列出结算记录
-qtcloud-crowd settlements add <task_id> <partner_id> <amount>   # 记一笔（任务必须已通过验收）
+# 财：结算
+qtcloud-crowd settlements list                        # 结算台账
+qtcloud-crowd settlements add <slug> <partner_id> <amount>  # 记一笔（任务必须已验收）
 ```
+
+## 上架前的任务书校验
+
+`tasks publish` 在发请求前整批校验，一条不合格就不上架。必填：
+
+- 顶层：`slug`、`title`
+- `detail`：`business`、`status`、`background`、`content`、`inputs`、`deliverable`、`acceptance`、`notes`
+- `content` / `inputs` / `acceptance` / `notes` 必须是字符串数组
+- `acceptance` 至少一条非空（说不清验收 = 不发单）
+
+原因：qtclass-provider 对众包任务做整份列表校验，任何一条缺字段都会让课堂 `/tasks`、`/content` 直接 503。CLI 先挡住，避免把线上课堂打挂。
+
+`tasks publish` 会把 `status` 统一写成 `published`；`tasks offline` 只接受当前为 `published` 的任务，置为 `pending`，不删除数据。
 
 ## 数据模型
 
-与 `src/studio/lib/models/` 对齐：
-
 | 实体 | 字段 |
 |------|------|
-| Task | id / title / content / acceptance_criteria / status（pending→reviewing→done） |
-| Partner | id / name / type（channel\|agent\|training）/ certified |
-| Settlement | id / task_id / partner_id / amount / settled_at（ISO 8601） |
+| Task | `slug` / `title` / `description` / `detail` / `tags?` / `partner_id?` / `status`（pending→reviewing→published→accepted→done） |
+| Partner | `id` / `name` / `type`（channel\|agent\|training）/ `certified` |
+| Settlement | `id` / `task_id` / `partner_id` / `amount` / `settled_at`（ISO 8601） |
+
+任务对象按 JSON 原样透传（含 `tags`、`partner_id`），CLI 只改生命周期 `status`，不丢服务端字段。
 
 ## 模型层校验
 
-- **任务审核**：验收准则为空 → 不能通过（说不清验收 = 不发单）；已完成的不能重复审核/打回
+- **上架**：qtclass 任务书契形齐全 + 验收标准非空
+- **下线**：仅 `published` 可下线；`accepted` / `done` 不在此列
+- **审核**：验收标准为空不能通过；已完成不能重复审核/打回
 - **结算**：任务必须已通过验收（status=done）；同一任务只结算一次；执行方必须存在；金额必须为正数

@@ -4,9 +4,19 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-19
+
 ### Changed
 
 - 任务模型对齐 qtclass 任务书：`id/content/acceptance_criteria` → `slug/description/detail`；审核参数改为 slug，验收标准读取 `detail.acceptance`
+- CLI 移除本地数据文件能力：删除 `--data`、`QTCLOUD_CROWD_DATA` 与文件自动初始化，全部命令改走 qtcloud-crowd provider HTTP API
+- 默认连接生产 API `https://api.quanttide.com/qtcloud-crowd`，可用 `--api-base` 或 `QTCLOUD_CROWD_API_BASE` 覆盖
+- 任务对象按 JSON 原样读写，保留 `tags`、`partner_id`，不再因本地结构体丢字段
+
+### Added
+
+- `tasks publish <file>`：上架任务书（支持单任务/数组/`{tasks:[...]}`），发请求前按 qtclass 任务书契形整批校验
+- `tasks offline <slug>`：下线已上架任务（`published → pending`，保留数据）
 
 ## [0.1.0-alpha.1] - 2026-08-25
 

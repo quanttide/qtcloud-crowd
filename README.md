@@ -16,7 +16,7 @@
 - **provider**（Go）— 服务端，提供任务/执行方/结算 REST API，支持本地存储和 OSS 共享数据层（后台私有数据桶；`GET /api/tasks?status=published` 供前台 qtcrowd-provider 拉取上架——不建公开桶）
 - **site**（React + Vite）— 产品介绍页，展示核心功能
 - **studio**（Flutter）— 管理前端，支持任务审核、执行方管理、结算记录
-- **cli**（Rust）— 管理方命令行工具，功能与 studio 对齐
+- **cli**（Rust）— 管理方命令行工具，经 provider API 操作云端（任务上架/下线、审核、执行方、结算）
 - **lite**（React + Vite）— 可接任务清单，执行方视角的公开层（`lite/*` tag 发布）
 
 ## 目录结构
