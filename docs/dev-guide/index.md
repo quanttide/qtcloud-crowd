@@ -27,7 +27,7 @@ qtcrowd-provider（前台唯一服务端：拉取上架 + 数据 API + 写操作
 - 后台（qtcloud-crowd provider）只有**私有数据桶**——不建任何公开桶（公开层不在后台图纸中）
 - 前台（qtcrowd）拥有自己的对象存储（qtcrowd-provider 桶）——qtcrowd-provider 上架时写自己的桶
 - 后台发布 = **状态置为 published + API 可查**（`GET /api/tasks?status=published` 供前台上架拉取）
-- 前台依赖后台两处：上架拉取（published 列表）+ 认领/交付写回 API（均经 qtcrowd-provider）
+- 前台依赖后台两处：上架拉取（published 列表）+ 认领/交付写回 API（均经 qtcrowd-provider）；qtclass-provider 也直接拉取后台 `GET /api/tasks?status=published` 作为课堂实践任务源
 
 ### 桶设计
 
@@ -85,7 +85,11 @@ src/
 ## 数据模型（最精简）
 
 ```
-Task：id / title / content / acceptance_criteria / status（pending→reviewing→done）
+Task（契约以 qtclass 任务书为准）：
+  slug / title / description / detail{business,category?,status,background,content,inputs,deliverable,acceptance,notes}
+  tags?（库存侧两把尺，课堂货架不消费）
+  status（pending→reviewing→published→accepted→reviewing→done）
+  partner_id?（认领方）
 Partner：id / name / type（channel|agent|training）/ certified（bool）
 Settlement：id / task_id / partner_id / amount / settled_at
 ```

@@ -1,4 +1,4 @@
-// 从众包档案（data/profile）生成 lite 的静态载荷。
+// 从众包档案（data/profile）生成 lite 的静态载荷（任务契约以 qtclass 为准：slug + detail）。
 // 事实源是档案：frontmatter 定元数据与两把尺，正文章节定任务详情。本脚本只做搬运，
 // 不发明内容；页面侧（models/）只留类型与枚举，不再手写任务与类别。
 //
@@ -110,7 +110,7 @@ function tasks() {
     if (!background) fail(`缺 任务背景：${file}`)
 
     list.push({
-      id,
+      slug: id,
       title,
       // 列表页摘要：档案写了 summary 就用它，没写回退任务背景第一句
       description: plain(meta.summary || '') || background.split('。')[0] + '。',

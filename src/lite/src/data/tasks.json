@@ -1,6 +1,6 @@
 [
   {
-    "id": "contribution-qtclass-lite",
+    "slug": "contribution-qtclass-lite",
     "title": "给量潮课堂 Lite 提一个 PR",
     "description": "在 qtclass 仓一条已受理的 Issue 上开 PR、过评审、合进主分支，拿到带你署名的 commit。",
     "tags": {
@@ -40,7 +40,7 @@
     }
   },
   {
-    "id": "contribution-qtclass-site",
+    "slug": "contribution-qtclass-site",
     "title": "给量潮课堂 Site 提一个 PR",
     "description": "在 qtclass 仓一条已受理的 Site Issue 上开 PR、过评审、合进主分支，拿到带你署名的 commit。",
     "tags": {
@@ -84,7 +84,7 @@
     }
   },
   {
-    "id": "feedback-crowd-lite",
+    "slug": "feedback-crowd-lite",
     "title": "收集众包 Lite 的外部反馈",
     "description": "找 5 名愿意接活的人看 lite.crowd.cloud.quanttide.com，看他们看完想不想接、敢不敢接。",
     "tags": {
@@ -129,7 +129,7 @@
     }
   },
   {
-    "id": "feedback-qtclass-lite",
+    "slug": "feedback-qtclass-lite",
     "title": "收集课堂 Lite 的外部反馈",
     "description": "对照 3 名在读学员与 2 名未报名者的说法，看 lite.class.quanttide.com 对两种人各卡在哪。",
     "tags": {
@@ -174,7 +174,7 @@
     }
   },
   {
-    "id": "feedback-qtclass-site",
+    "slug": "feedback-qtclass-site",
     "title": "收集课堂 Site 的外部反馈",
     "description": "找 5 名没听过量潮的陌生人看 class.quanttide.com，记录他们的原话与卡点。",
     "tags": {
@@ -218,7 +218,7 @@
     }
   },
   {
-    "id": "proposal-qtclass-lite",
+    "slug": "proposal-qtclass-lite",
     "title": "给量潮课堂 Lite 提一个 Issue",
     "description": "走一遍 lite.class.quanttide.com，在 qtclass 仓提一个不重复的 Issue 并拿到受理。",
     "tags": {
@@ -259,7 +259,7 @@
     }
   },
   {
-    "id": "proposal-qtclass-site",
+    "slug": "proposal-qtclass-site",
     "title": "给量潮课堂 Site 提一个 Issue",
     "description": "走一遍 class.quanttide.com，在 qtclass 仓提一个不重复的 Issue 并拿到受理。",
     "tags": {
@@ -299,7 +299,7 @@
     }
   },
   {
-    "id": "trial-qtclass-lite",
+    "slug": "trial-qtclass-lite",
     "title": "测评量潮课堂 Lite",
     "description": "试用 lite.class.quanttide.com，帮我们发现它有什么用。",
     "tags": {
@@ -334,7 +334,7 @@
     }
   },
   {
-    "id": "trial-qtcloud-lite",
+    "slug": "trial-qtcloud-lite",
     "title": "测评量潮云 Lite",
     "description": "试用 lite.cloud.quanttide.com，帮我们发现它有什么用。",
     "tags": {
@@ -369,7 +369,7 @@
     }
   },
   {
-    "id": "trial-qtconsult-lite",
+    "slug": "trial-qtconsult-lite",
     "title": "测评量潮咨询 Lite",
     "description": "试用 lite.consult.cloud.quanttide.com，帮我们发现它有什么用。",
     "tags": {
@@ -404,7 +404,7 @@
     }
   },
   {
-    "id": "trial-qtdata-lite",
+    "slug": "trial-qtdata-lite",
     "title": "测评量潮数据 Lite",
     "description": "试用 lite.data.cloud.quanttide.com，帮我们发现它有什么用。",
     "tags": {

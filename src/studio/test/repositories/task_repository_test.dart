@@ -4,13 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qtcloud_crowd_studio/models/task.dart';
 import 'package:qtcloud_crowd_studio/repositories/task_repository.dart';
 
-Task sampleTask(String id, {TaskStatus status = TaskStatus.pending}) => Task(
-      id: id,
-      title: '任务$id',
-      content: '内容$id',
-      acceptanceCriteria: '准则$id',
-      status: status,
-    );
+Task sampleTask(String slug, {TaskStatus status = TaskStatus.pending}) => Task(
+  slug: slug,
+  title: '任务$slug',
+  description: '摘要$slug',
+  detail: TaskDetail(
+    business: '量潮课堂',
+    status: '待认领',
+    background: '背景$slug',
+    content: ['内容$slug'],
+    inputs: const [],
+    deliverable: '交付物$slug',
+    acceptance: ['准则$slug'],
+    notes: const [],
+  ),
+  status: status,
+);
 
 void main() {
   group('InMemoryTaskRepository', () {

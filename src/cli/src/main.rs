@@ -46,16 +46,16 @@ enum Command {
 
 #[derive(Subcommand)]
 enum TasksCommand {
-    /// 列出任务（id/title/status；可 --status 过滤）
+    /// 列出任务（slug/title/status；可 --status 过滤）
     List {
-        /// 按状态过滤（pending/reviewing/done）
+        /// 按状态过滤（pending/reviewing/published/accepted/done）
         #[arg(long)]
         status: Option<String>,
     },
-    /// 审核任务（approve=通过→done；reject=打回→pending；验收准则为空不能通过）
+    /// 审核任务（approve=通过→done；reject=打回→pending；验收标准为空不能通过）
     Review {
-        /// 任务 ID
-        id: String,
+        /// 任务 slug
+        slug: String,
         /// 审核动作（approve/reject）
         #[arg(long)]
         action: String,
@@ -91,14 +91,36 @@ enum SettlementsCommand {
 
 // ─── 数据模型（对齐 src/studio/lib/models/） ───
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+struct TaskDetail {
+    #[serde(default)]
+    business: String,
+    #[serde(default)]
+    category: Option<String>,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    background: String,
+    #[serde(default)]
+    content: Vec<String>,
+    #[serde(default)]
+    inputs: Vec<String>,
+    #[serde(default)]
+    deliverable: String,
+    #[serde(default)]
+    acceptance: Vec<String>,
+    #[serde(default)]
+    notes: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Task {
-    id: String,
+    slug: String,
     title: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    content: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    acceptance_criteria: Option<String>,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    detail: TaskDetail,
     status: String,
 }
 
@@ -138,7 +160,7 @@ impl CrowdData {
 }
 
 // 领域枚举取值（对齐 src/studio/lib/models/）
-const TASK_STATUSES: [&str; 3] = ["pending", "reviewing", "done"];
+const TASK_STATUSES: [&str; 5] = ["pending", "reviewing", "published", "accepted", "done"];
 const REVIEW_ACTIONS: [&str; 2] = ["approve", "reject"];
 
 fn exit_err(e: &str) -> ! {
@@ -281,43 +303,47 @@ fn tasks_list(data: &CrowdData, status: Option<&str>, path: &Path) {
         return;
     }
     for t in &filtered {
-        println!("  {:<18} {:<10} {}", t.id, t.status, t.title);
-        if let Some(c) = &t.acceptance_criteria {
-            println!("      验收准则: {c}");
+        println!("  {:<18} {:<10} {}", t.slug, t.status, t.title);
+        if !t.detail.acceptance.is_empty() {
+            println!("      验收标准: {}", t.detail.acceptance.join("；"));
         }
     }
 }
 
 /// tasks review：审核任务（approve=通过→done；reject=打回→pending）
-fn tasks_review(data: &mut CrowdData, id: &str, action: &str, path: &Path) {
+fn tasks_review(data: &mut CrowdData, slug: &str, action: &str, path: &Path) {
     if let Err(e) = check_review_action(action) {
         exit_err(&e);
     }
     let task = data
         .tasks
         .iter_mut()
-        .find(|t| t.id == id)
-        .unwrap_or_else(|| exit_err(&format!("任务不存在: {id}")));
+        .find(|t| t.slug == slug)
+        .unwrap_or_else(|| exit_err(&format!("任务不存在: {slug}")));
     match action {
         "approve" => {
             if task.status == "done" {
-                exit_err(&format!("任务 {id} 已完成，无需重复审核"));
+                exit_err(&format!("任务 {slug} 已完成，无需重复审核"));
             }
-            let criteria = task.acceptance_criteria.as_deref().unwrap_or("").trim();
-            if criteria.is_empty() {
+            if !task
+                .detail
+                .acceptance
+                .iter()
+                .any(|line| !line.trim().is_empty())
+            {
                 exit_err(&format!(
-                    "任务 {id} 验收准则为空，不能通过——说不清验收 = 不发单（模型层校验）"
+                    "任务 {slug} 验收标准为空，不能通过——说不清验收 = 不发单（模型层校验）"
                 ));
             }
             task.status = "done".to_string();
-            println!("✓ 已通过验收：{id} → done（{}）", task.title);
+            println!("✓ 已通过验收：{slug} → done（{}）", task.title);
         }
         "reject" => {
             if task.status == "done" {
-                exit_err(&format!("任务 {id} 已完成，不能打回"));
+                exit_err(&format!("任务 {slug} 已完成，不能打回"));
             }
             task.status = "pending".to_string();
-            println!("✓ 已打回：{id} → pending（待补充/修改）");
+            println!("✓ 已打回：{slug} → pending（待补充/修改）");
         }
         _ => unreachable!(),
     }
@@ -384,7 +410,7 @@ fn settlements_add(
     let task = data
         .tasks
         .iter()
-        .find(|t| t.id == task_id)
+        .find(|t| t.slug == task_id)
         .unwrap_or_else(|| exit_err(&format!("任务不存在: {task_id}")));
     if task.status != "done" {
         exit_err(&format!(
@@ -427,9 +453,9 @@ fn main() {
                 let data = load_data(&path);
                 tasks_list(&data, status.as_deref(), &path);
             }
-            TasksCommand::Review { id, action } => {
+            TasksCommand::Review { slug, action } => {
                 let mut data = load_data(&path);
-                tasks_review(&mut data, id, action, &path);
+                tasks_review(&mut data, slug, action, &path);
             }
         },
         Command::Partners { command } => match command {

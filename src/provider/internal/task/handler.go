@@ -13,9 +13,9 @@ import (
 // Handler 暴露任务 REST API：
 //
 //	GET    /api/tasks               任务列表（?status=published 供前台拉取上架）
-//	PUT    /api/tasks               保存单个任务（id 相同则覆盖；status 走状态机）
-//	POST   /api/tasks/{id}/claim    写回 API：认领（published→accepted，body: partner_id）
-//	POST   /api/tasks/{id}/deliver  写回 API：交付（accepted→reviewing）
+//	PUT    /api/tasks               保存单个任务（slug 相同则覆盖；status 走状态机）
+//	POST   /api/tasks/{slug}/claim  写回 API：认领（published→accepted，body: partner_id）
+//	POST   /api/tasks/{slug}/deliver 写回 API：交付（accepted→reviewing）
 type Handler struct {
 	repo *Repository
 }
@@ -81,8 +81,8 @@ func (h *Handler) upsert(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid json body", http.StatusBadRequest)
 		return
 	}
-	if t.ID == "" {
-		http.Error(w, "task id required", http.StatusBadRequest)
+	if strings.TrimSpace(t.Slug) == "" {
+		http.Error(w, "task slug required", http.StatusBadRequest)
 		return
 	}
 	// 验收准则兜底：说不清验收不能发布（进入 reviewing 或 published 都不行）。

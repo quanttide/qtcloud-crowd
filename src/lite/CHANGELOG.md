@@ -6,6 +6,13 @@
 
 ---
 
+## [0.1.0-beta.4] - 2026-12-19
+
+### Changed
+
+- 任务契约对齐 qtclass：`Task.id` → `Task.slug`，路由参数 `/tasks/:slug`；档案同步脚本生成 `slug`
+- 静态载荷重新生成（与 `data/profile` 对账一致）
+
 ## [0.1.0-beta.3] - 2026-12-07
 
 ### Added

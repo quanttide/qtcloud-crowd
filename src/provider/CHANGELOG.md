@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.0-alpha.5] - 2026-12-19
+
+### Changed（破坏性，众包尚未投入实际使用）
+
+- **任务契约以 qtclass 任务书为准**：`Task` 字段改为 `slug` / `title` / `description` / `detail{business,category,status,background,content,inputs,deliverable,acceptance,notes}` / `status`（审核认领生命周期）；移除旧 `id` / `content` / `acceptance_criteria` / `reward` / `apply_guide`
+- 验收准则兜底改为校验 `detail.acceptance` 非空；`PUT /api/tasks` 改为要求 `slug`；认领/交付路径参数由 `{id}` 改为 `{slug}`（路径形态不变）
+- 种子数据 `data/crowd.json` 迁入课堂线上 10 本任务书（全部 `published`），供 qtclass-provider `/tasks`、`/content` 读取
+
+### Added
+
+- `Task.Detail` / `Task.Tags` 模型；保留库存侧两把尺 `tags` 与 `detail.category` 作为可选扩展，课堂货架不消费
+
+### 测试
+
+- handler / smoke 测试改用 `slug + detail` 契形，覆盖 published 过滤、验收标准兜底、状态机与写回
+
 ## [0.1.0-alpha.4] - 2026-12-14
 
 ### Added

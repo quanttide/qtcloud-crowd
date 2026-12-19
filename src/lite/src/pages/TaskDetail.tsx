@@ -5,8 +5,8 @@ import { ROUTE_PATHS } from '../routes'
 // 任务详情页：按字段渲染档案结构——任务背景 / 任务内容 / 任务输入 / 交付物 / 验收 / 其他。
 // 不落原始 Markdown，页面只认 models/task.ts 的 TaskDetail 形状
 function TaskDetail() {
-  const { id } = useParams()
-  const task = TASKS.find((item) => item.id === id)
+  const { slug } = useParams()
+  const task = TASKS.find((item) => item.slug === slug)
 
   if (!task) {
     return (

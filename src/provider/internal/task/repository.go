@@ -35,8 +35,8 @@ func (r *Repository) List(ctx context.Context) ([]Task, error) {
 	return tasks, nil
 }
 
-// Get 按 id 读取任务；不存在时返回 store.ErrNotFound。
-func (r *Repository) Get(ctx context.Context, id string) (Task, error) {
+// Get 按 slug 读取任务；不存在时返回 store.ErrNotFound。
+func (r *Repository) Get(ctx context.Context, slug string) (Task, error) {
 	ds, err := store.Load(ctx, r.st, r.key)
 	if err != nil {
 		return Task{}, err
@@ -46,14 +46,14 @@ func (r *Repository) Get(ctx context.Context, id string) (Task, error) {
 		if err := json.Unmarshal(raw, &t); err != nil {
 			return Task{}, err
 		}
-		if t.ID == id {
+		if t.Slug == slug {
 			return t, nil
 		}
 	}
 	return Task{}, store.ErrNotFound
 }
 
-// Upsert 保存任务：同 id 覆盖，否则追加。
+// Upsert 保存任务：同 slug 覆盖，否则追加。
 func (r *Repository) Upsert(ctx context.Context, t Task) error {
 	ds, err := store.Load(ctx, r.st, r.key)
 	if err != nil {
@@ -68,7 +68,7 @@ func (r *Repository) Upsert(ctx context.Context, t Task) error {
 		if err := json.Unmarshal(existing, &cur); err != nil {
 			return err
 		}
-		if cur.ID == t.ID {
+		if cur.Slug == t.Slug {
 			ds.Tasks[i] = raw
 			return ds.Save(ctx, r.st, r.key)
 		}

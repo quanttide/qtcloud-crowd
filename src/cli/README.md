@@ -19,9 +19,9 @@ cargo build --release
 
 ```bash
 # 事：任务审核
-qtcloud-crowd tasks list                     # 列出任务（--status pending/reviewing/done 过滤）
-qtcloud-crowd tasks review <id> --action approve   # 通过验收 → done（验收准则为空不能通过）
-qtcloud-crowd tasks review <id> --action reject    # 打回 → pending
+qtcloud-crowd tasks list                     # 列出任务（--status pending/reviewing/published/accepted/done 过滤）
+qtcloud-crowd tasks review <slug> --action approve   # 通过验收 → done（验收标准为空不能通过）
+qtcloud-crowd tasks review <slug> --action reject    # 打回 → pending
 
 # 人：执行方认证
 qtcloud-crowd partners list                   # 列出执行方（名单 + 认证状态）

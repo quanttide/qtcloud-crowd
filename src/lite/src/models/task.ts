@@ -18,7 +18,7 @@ export interface TaskDetail {
 }
 
 export interface Task {
-  id: string
+  slug: string
   title: string
   // 列表页一行摘要（档案 frontmatter 的 summary）
   description: string

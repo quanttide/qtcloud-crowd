@@ -2,7 +2,7 @@
 export const ROUTE_PATHS = {
   taskList: '/',
   template: '/template',
-  taskItem: '/tasks/:id',
+  taskItem: '/tasks/:slug',
 } as const
 
 // 底部导航两个页签（顺序即导航顺序：任务清单、模板）
@@ -18,6 +18,6 @@ export function isTabPath(pathname: string): boolean {
   return pathname === ROUTE_PATHS.taskList || pathname === ROUTE_PATHS.template
 }
 
-export function taskPath(id: string): string {
-  return `/tasks/${id}`
+export function taskPath(slug: string): string {
+  return `/tasks/${slug}`
 }

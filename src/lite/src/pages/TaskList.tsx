@@ -91,8 +91,8 @@ function TaskList() {
         ].filter(Boolean)
         return (
           <Link
-            key={task.id}
-            to={taskPath(task.id)}
+            key={task.slug}
+            to={taskPath(task.slug)}
             className="taskCard"
             aria-label={`任务详情：${task.title}`}
           >

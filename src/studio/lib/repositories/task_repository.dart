@@ -11,7 +11,7 @@ abstract interface class TaskRepository {
 /// InMemory 实现（测试注入 / web 平台）。
 class InMemoryTaskRepository implements TaskRepository {
   InMemoryTaskRepository([List<Task>? initial])
-      : _items = {for (final t in initial ?? <Task>[]) t.id: t};
+    : _items = {for (final t in initial ?? <Task>[]) t.slug: t};
 
   final Map<String, Task> _items;
 
@@ -23,7 +23,7 @@ class InMemoryTaskRepository implements TaskRepository {
 
   @override
   Future<void> save(Task task) async {
-    _items[task.id] = task;
+    _items[task.slug] = task;
   }
 }
 
@@ -43,7 +43,7 @@ class LocalFileTaskRepository implements TaskRepository {
   Future<Task?> findById(String id) async {
     final items = await readJsonList(path);
     for (final m in items) {
-      if (m['id'] == id) return Task.fromJson(m);
+      if (m['slug'] == id) return Task.fromJson(m);
     }
     return null;
   }
@@ -51,7 +51,7 @@ class LocalFileTaskRepository implements TaskRepository {
   @override
   Future<void> save(Task task) async {
     final items = await readJsonList(path);
-    final idx = items.indexWhere((m) => m['id'] == task.id);
+    final idx = items.indexWhere((m) => m['slug'] == task.slug);
     if (idx >= 0) {
       items[idx] = task.toJson();
     } else {

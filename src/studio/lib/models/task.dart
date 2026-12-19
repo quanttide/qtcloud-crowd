@@ -1,9 +1,7 @@
 /// 任务模型（事：任务审核）。
 ///
-/// 生命周期：pending（待审核）→ reviewing（审核中）→ done（已完成）。
-/// 审核本质是两个判断：
-/// 1. 能不能发（验收准则清晰吗）——发布前必须校验 [acceptanceCriteria] 非空；
-/// 2. 算不算过（交付达标吗）——按准则判通过或打回。
+/// 任务契约以 qtclass 任务书为准：slug 标识、description 摘要、detail 结构化任务书；
+/// 众包侧只额外维护审核生命周期 [status]。
 library;
 
 enum TaskStatus {
@@ -24,61 +22,127 @@ enum TaskStatus {
   }
 }
 
+class TaskDetail {
+  const TaskDetail({
+    required this.business,
+    this.category,
+    required this.status,
+    required this.background,
+    required this.content,
+    required this.inputs,
+    required this.deliverable,
+    required this.acceptance,
+    required this.notes,
+  });
+
+  final String business;
+  final String? category;
+
+  /// 业务显示状态（如「待认领」），不是学员进度
+  final String status;
+  final String background;
+  final List<String> content;
+  final List<String> inputs;
+  final String deliverable;
+  final List<String> acceptance;
+  final List<String> notes;
+
+  factory TaskDetail.fromJson(Map<String, dynamic> json) {
+    List<String> strings(String key) {
+      final raw = json[key];
+      if (raw is List) return raw.map((e) => '$e').toList();
+      return const [];
+    }
+
+    return TaskDetail(
+      business: json['business'] as String? ?? '',
+      category: json['category'] as String?,
+      status: json['status'] as String? ?? '',
+      background: json['background'] as String? ?? '',
+      content: strings('content'),
+      inputs: strings('inputs'),
+      deliverable: json['deliverable'] as String? ?? '',
+      acceptance: strings('acceptance'),
+      notes: strings('notes'),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'business': business,
+      if (category != null) 'category': category,
+      'status': status,
+      'background': background,
+      'content': content,
+      'inputs': inputs,
+      'deliverable': deliverable,
+      'acceptance': acceptance,
+      'notes': notes,
+    };
+  }
+}
+
 class Task {
   const Task({
-    required this.id,
+    required this.slug,
     required this.title,
-    required this.content,
-    required this.acceptanceCriteria,
+    required this.description,
+    required this.detail,
     required this.status,
   });
 
-  final String id;
+  final String slug;
   final String title;
-
-  /// 内容清单（任务要做什么）
-  final String content;
-
-  /// 验收准则（怎么算交付达标）
-  final String acceptanceCriteria;
-
+  final String description;
+  final TaskDetail detail;
   final TaskStatus status;
 
+  /// 内容清单（任务要做什么）
+  String get content => detail.content.join('；');
+
+  /// 验收准则（怎么算交付达标）
+  String get acceptanceCriteria => detail.acceptance.join('；');
+
   /// 验收准则兜底：说不清验收 = 不能发布（模型层约束）。
-  bool get canPublish => acceptanceCriteria.trim().isNotEmpty;
+  bool get canPublish =>
+      detail.acceptance.any((line) => line.trim().isNotEmpty);
 
   Task copyWith({
-    String? id,
+    String? slug,
     String? title,
-    String? content,
-    String? acceptanceCriteria,
+    String? description,
+    TaskDetail? detail,
     TaskStatus? status,
   }) {
     return Task(
-      id: id ?? this.id,
+      slug: slug ?? this.slug,
       title: title ?? this.title,
-      content: content ?? this.content,
-      acceptanceCriteria: acceptanceCriteria ?? this.acceptanceCriteria,
+      description: description ?? this.description,
+      detail: detail ?? this.detail,
       status: status ?? this.status,
     );
   }
 
   factory Task.fromJson(Map<String, dynamic> json) {
+    final rawDetail = json['detail'];
+    final detailJson = rawDetail is Map<String, dynamic>
+        ? rawDetail
+        : <String, dynamic>{};
     return Task(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      content: json['content'] as String? ?? '',
-      acceptanceCriteria: json['acceptance_criteria'] as String? ?? '',
+      slug: json['slug'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      detail: TaskDetail.fromJson(detailJson),
       status: TaskStatus.fromJson(json['status'] as String?),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      'slug': slug,
       'title': title,
-      'content': content,
-      'acceptance_criteria': acceptanceCriteria,
+      'description': description,
+      'detail': detail.toJson(),
       'status': status.name,
     };
   }

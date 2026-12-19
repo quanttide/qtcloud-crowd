@@ -12,31 +12,36 @@ import 'package:qtcloud_crowd_studio/screens/task_review_screen.dart';
 
 Widget wrap(Widget child) => MaterialApp(home: child);
 
+Task makeTask(
+  String slug,
+  String title,
+  String content,
+  String acceptance,
+  TaskStatus status,
+) => Task(
+  slug: slug,
+  title: title,
+  description: '摘要',
+  detail: TaskDetail(
+    business: '量潮课堂',
+    status: '待认领',
+    background: '背景',
+    content: content.isEmpty ? const [] : [content],
+    inputs: const [],
+    deliverable: '交付物',
+    acceptance: acceptance.isEmpty ? const [] : [acceptance],
+    notes: const [],
+  ),
+  status: status,
+);
+
 void main() {
   group('TaskReviewScreen', () {
     testWidgets('渲染任务列表：标题、状态、按钮', (tester) async {
       final repo = InMemoryTaskRepository([
-        Task(
-          id: 't1',
-          title: '撰写财报摘要',
-          content: '阅读财报',
-          acceptanceCriteria: '摘要覆盖收入利润现金流',
-          status: TaskStatus.pending,
-        ),
-        Task(
-          id: 't2',
-          title: '校对文档',
-          content: '校对翻译',
-          acceptanceCriteria: '无错别字',
-          status: TaskStatus.reviewing,
-        ),
-        Task(
-          id: 't3',
-          title: '已完成任务',
-          content: 'X',
-          acceptanceCriteria: 'Y',
-          status: TaskStatus.done,
-        ),
+        makeTask('t1', '撰写财报摘要', '阅读财报', '摘要覆盖收入利润现金流', TaskStatus.pending),
+        makeTask('t2', '校对文档', '校对翻译', '无错别字', TaskStatus.reviewing),
+        makeTask('t3', '已完成任务', 'X', 'Y', TaskStatus.done),
       ]);
       await tester.pumpWidget(wrap(TaskReviewScreen(repository: repo)));
       await tester.pumpAndSettle();
@@ -51,13 +56,7 @@ void main() {
 
     testWidgets('验收准则缺失 → 发布按钮禁用并提示', (tester) async {
       final repo = InMemoryTaskRepository([
-        Task(
-          id: 't1',
-          title: '说不清验收的任务',
-          content: '做点事',
-          acceptanceCriteria: '',
-          status: TaskStatus.pending,
-        ),
+        makeTask('t1', '说不清验收的任务', '做点事', '', TaskStatus.pending),
       ]);
       await tester.pumpWidget(wrap(TaskReviewScreen(repository: repo)));
       await tester.pumpAndSettle();
@@ -71,13 +70,7 @@ void main() {
 
     testWidgets('点击验收通过 → 状态变为已完成', (tester) async {
       final repo = InMemoryTaskRepository([
-        Task(
-          id: 't1',
-          title: '任务A',
-          content: 'X',
-          acceptanceCriteria: 'Y',
-          status: TaskStatus.reviewing,
-        ),
+        makeTask('t1', '任务A', 'X', 'Y', TaskStatus.reviewing),
       ]);
       await tester.pumpWidget(wrap(TaskReviewScreen(repository: repo)));
       await tester.pumpAndSettle();
