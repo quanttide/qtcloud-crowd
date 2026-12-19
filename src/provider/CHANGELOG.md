@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- 移除仓库内本地种子 `src/provider/data/crowd.json`：本地开发与冒烟测试都从空数据集开始，测试自造数据；避免本地夹具与线上事实源漂移
+
 ## [0.1.0-alpha.7] - 2026-12-20
 
 ### Added
