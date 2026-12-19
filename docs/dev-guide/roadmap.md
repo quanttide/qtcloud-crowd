@@ -8,8 +8,8 @@ qtclass 已在线上生产，众包云尚未投入实际使用；任务契约以
 - [x] provider：`GET /api/tasks?status=published` 输出 qtclass 任务书契形，供 qtclass-provider 拉取
 - [x] lite：任务契约 `id` → `slug`，路由与档案同步脚本同步
 - [x] studio / cli：任务模型对齐 `slug + detail`
-- [ ] 生产数据迁移：把课堂线上 10 本任务书写入 OSS 后台桶 `qtcloud-crowd-provider/data/crowd.json`（可由 `src/provider/data/crowd.json` 上传）
-- [ ] 众包 provider 部署 alpha.5 并在生产验证 `GET /api/tasks?status=published`
+- [x] 生产数据迁移（2026-12-19）：课堂线上 10 本任务书已写入 OSS 后台桶 `qtcloud-crowd-provider/data/crowd.json`（旧数据备份于 `_backup/2026-12-19/`）
+- [x] 众包 provider 部署 alpha.5 并在生产验证 `GET /api/tasks?status=published`（返回 10 本 published 任务书）
 - [ ] 认领/交付写回与课堂实践验收打通（与 qtclass-provider 0.5.0 一并规划）
 
 ## 待办
